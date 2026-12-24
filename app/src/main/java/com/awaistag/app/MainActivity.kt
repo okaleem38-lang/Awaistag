@@ -24,6 +24,14 @@ data class Product(
     val description: String
 )
 
+data class Order(
+    val orderNumber: Int,
+    val items: String,
+    val total: Int,
+    val address: String,
+    val status: String
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,13 +60,17 @@ fun AwaistagApp() {
     var phone by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
+
     var showProfile by remember { mutableStateOf(false) }
+    var showCart by remember { mutableStateOf(false) }
+    var showOrders by remember { mutableStateOf(false) }
+    var selectedProduct by remember { mutableStateOf<Product?>(null) }
 
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
     var cart by remember { mutableStateOf(mapOf<String, Int>()) }
-    var showCart by remember { mutableStateOf(false) }
-    var selectedProduct by remember { mutableStateOf<Product?>(null) }
+    var orders by remember { mutableStateOf(listOf<Order>()) }
+    var orderMessage by remember { mutableStateOf("") }
 
     val categories = listOf("All", "Electronics", "Fashion", "Home", "Beauty")
     val cartProducts = products.filter { (cart[it.name] ?: 0) > 0 }
@@ -141,9 +153,7 @@ fun AwaistagApp() {
                 }
 
             } else if (showProfile) {
-                Text("My Profile", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-
-                Spacer(Modifier.height(12.dp))
+                Text("My Profile", fontSize = 25.sp, fontWeight = FontWeight.Bold)
 
                 OutlinedTextField(
                     value = userName,
@@ -151,28 +161,24 @@ fun AwaistagApp() {
                     label = { Text("Full Name") },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    label = { Text("Email") },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
                     label = { Text("Phone Number") },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },
                     label = { Text("Delivery Address") },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
@@ -180,20 +186,14 @@ fun AwaistagApp() {
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(Modifier.height(12.dp))
-
                 Button(
-                    onClick = {
-                        showProfile = false
-                    },
+                    onClick = { showProfile = false },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Save Profile")
                 }
 
-                TextButton(onClick = {
-                    showProfile = false
-                }) {
+                TextButton(onClick = { showProfile = false }) {
                     Text("Back to Home")
                 }
 
@@ -208,150 +208,231 @@ fun AwaistagApp() {
                     TextButton(onClick = {
                         showProfile = true
                     }) {
-                        Text("My Profile")
+                        Text("Profile")
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Welcome, $userName")
+                Text("Welcome, $userName")
 
+                Row {
                     TextButton(onClick = {
                         showCart = !showCart
+                        showOrders = false
                         selectedProduct = null
                     }) {
                         Text(if (showCart) "Back" else "Cart ($count)")
                     }
+
+                    TextButton(onClick = {
+                        showOrders = !showOrders
+                        showCart = false
+                        selectedProduct = null
+                    }) {
+                        Text(if (showOrders) "Back" else "My Orders")
+                    }
                 }
 
-                if (selectedProduct != null) {
-                    val product = selectedProduct!!
+                when {
+                    selectedProduct != null -> {
+                        val product = selectedProduct!!
 
-                    TextButton(onClick = { selectedProduct = null }) {
-                        Text("← Back")
+                        TextButton(onClick = { selectedProduct = null }) {
+                            Text("← Back")
+                        }
+
+                        Text(product.name, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text(product.category)
+                        Text("Rs. ${product.price}", fontSize = 22.sp)
+                        Text(product.description)
+
+                        Button(onClick = {
+                            val quantity = cart[product.name] ?: 0
+                            cart = cart + (product.name to quantity + 1)
+                        }) {
+                            Text("Add to Cart")
+                        }
                     }
 
-                    Text(product.name, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text(product.category)
-                    Text("Rs. ${product.price}", fontSize = 22.sp)
-                    Text(product.description)
+                    showOrders -> {
+                        Text(
+                            "My Order History",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                    Button(onClick = {
-                        val quantity = cart[product.name] ?: 0
-                        cart = cart + (product.name to quantity + 1)
-                    }) {
-                        Text("Add to Cart")
+                        if (orders.isEmpty()) {
+                            Text("You have no orders yet.")
+                        } else {
+                            LazyColumn {
+                                items(orders) { order ->
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp)
+                                    ) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Text(
+                                                "Order #${order.orderNumber}",
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text("Items: ${order.items}")
+                                            Text("Total: Rs. ${order.total}")
+                                            Text("Address: ${order.address}")
+                                            Text("Status: ${order.status}")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
-                } else if (showCart) {
-                    Text("My Shopping Cart", fontSize = 22.sp)
+                    showCart -> {
+                        Text(
+                            "My Shopping Cart",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                    if (cartProducts.isEmpty()) {
-                        Text("Your cart is empty.")
-                    } else {
+                        if (cartProducts.isEmpty()) {
+                            Text("Your cart is empty.")
+                        } else {
+                            LazyColumn(modifier = Modifier.weight(1f)) {
+                                items(cartProducts) { product ->
+                                    val quantity = cart[product.name] ?: 0
+
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 5.dp)
+                                    ) {
+                                        Column(Modifier.padding(12.dp)) {
+                                            Text(product.name, fontWeight = FontWeight.Bold)
+                                            Text("Rs. ${product.price}")
+                                            Text("Quantity: $quantity")
+
+                                            Row {
+                                                Button(onClick = {
+                                                    cart = if (quantity <= 1) {
+                                                        cart - product.name
+                                                    } else {
+                                                        cart + (product.name to quantity - 1)
+                                                    }
+                                                }) { Text("-") }
+
+                                                Button(onClick = {
+                                                    cart = cart + (product.name to quantity + 1)
+                                                }) { Text("+") }
+
+                                                TextButton(onClick = {
+                                                    cart = cart - product.name
+                                                }) { Text("Remove") }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text(
+                                "Total Bill: Rs. $total",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Button(
+                                onClick = {
+                                    if (address.isBlank() || city.isBlank() || phone.isBlank()) {
+                                        orderMessage = "Please complete your delivery address in Profile."
+                                    } else {
+                                        val itemSummary = cartProducts.joinToString {
+                                            "${it.name} x${cart[it.name] ?: 0}"
+                                        }
+
+                                        val newOrder = Order(
+                                            orderNumber = orders.size + 1001,
+                                            items = itemSummary,
+                                            total = total,
+                                            address = "$address, $city",
+                                            status = "Order Placed"
+                                        )
+
+                                        orders = listOf(newOrder) + orders
+                                        cart = emptyMap()
+                                        orderMessage = "Order placed successfully!"
+                                        showCart = false
+                                        showOrders = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Place Order")
+                            }
+
+                            if (orderMessage.isNotEmpty()) {
+                                Text(orderMessage)
+                            }
+                        }
+                    }
+
+                    else -> {
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            label = { Text("Search products") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row {
+                            categories.forEach {
+                                TextButton(onClick = { category = it }) {
+                                    Text(if (category == it) "✓ $it" else it)
+                                }
+                            }
+                        }
+
                         LazyColumn(modifier = Modifier.weight(1f)) {
-                            items(cartProducts) { product ->
-                                val quantity = cart[product.name] ?: 0
-
+                            items(filtered) { product ->
                                 Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 5.dp)
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
-                                        Text(product.name, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            product.name,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clickable {
+                                                selectedProduct = product
+                                            }
+                                        )
+                                        Text(product.category)
+                                        Text(product.description)
                                         Text("Rs. ${product.price}")
-                                        Text("Quantity: $quantity")
 
-                                        Row {
-                                            Button(onClick = {
-                                                cart = if (quantity <= 1) {
-                                                    cart - product.name
-                                                } else {
-                                                    cart + (product.name to quantity - 1)
-                                                }
-                                            }) { Text("-") }
-
-                                            Button(onClick = {
-                                                cart = cart + (product.name to quantity + 1)
-                                            }) { Text("+") }
-
-                                            TextButton(onClick = {
-                                                cart = cart - product.name
-                                            }) { Text("Remove") }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Text(
-                            "Total Bill: Rs. $total",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                } else {
-                    OutlinedTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        label = { Text("Search products") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row {
-                        categories.forEach {
-                            TextButton(onClick = { category = it }) {
-                                Text(if (category == it) "✓ $it" else it)
-                            }
-                        }
-                    }
-
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(filtered) { product ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 5.dp)
-                            ) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(
-                                        product.name,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clickable {
+                                        TextButton(onClick = {
                                             selectedProduct = product
+                                        }) {
+                                            Text("View Details")
                                         }
-                                    )
-                                    Text(product.category)
-                                    Text(product.description)
-                                    Text("Rs. ${product.price}")
 
-                                    TextButton(onClick = {
-                                        selectedProduct = product
-                                    }) {
-                                        Text("View Details")
-                                    }
-
-                                    Button(onClick = {
-                                        val quantity = cart[product.name] ?: 0
-                                        cart = cart + (product.name to quantity + 1)
-                                    }) {
-                                        Text("Add to Cart")
+                                        Button(onClick = {
+                                            val quantity = cart[product.name] ?: 0
+                                            cart = cart + (product.name to quantity + 1)
+                                        }) {
+                                            Text("Add to Cart")
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    TextButton(onClick = {
-                        isLoggedIn = false
-                        showCart = false
-                    }) {
-                        Text("Logout")
+                        TextButton(onClick = {
+                            isLoggedIn = false
+                            showCart = false
+                            showOrders = false
+                        }) {
+                            Text("Logout")
+                        }
                     }
                 }
             }
