@@ -45,10 +45,14 @@ fun AwaistagApp() {
     var isLoggedIn by remember { mutableStateOf(false) }
     var isSignup by remember { mutableStateOf(false) }
     var userName by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+
+    var phone by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var showProfile by remember { mutableStateOf(false) }
 
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
@@ -62,7 +66,7 @@ fun AwaistagApp() {
     val count = cart.values.sum()
 
     val filtered = products.filter {
-        (category == "All" || it.category == category) &&
+        (category == "All" || category == it.category) &&
         it.name.contains(search, ignoreCase = true)
     }
 
@@ -73,28 +77,18 @@ fun AwaistagApp() {
                 .padding(padding)
                 .padding(16.dp)
         ) {
-
             if (!isLoggedIn) {
-                Spacer(Modifier.height(45.dp))
-
+                Spacer(Modifier.height(35.dp))
+                Text("AWAISTAG", fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "AWAISTAG",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
+                    if (isSignup) "Create Account" else "Customer Login",
+                    fontSize = 23.sp
                 )
-
-                Text(
-                    if (isSignup) "Create Your Account" else "Customer Login",
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(Modifier.height(20.dp))
 
                 if (isSignup) {
                     OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
+                        value = userName,
+                        onValueChange = { userName = it },
                         label = { Text("Full Name") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -103,7 +97,7 @@ fun AwaistagApp() {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    label = { Text("Email") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -115,22 +109,18 @@ fun AwaistagApp() {
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(Modifier.height(12.dp))
-
-                if (message.isNotEmpty()) {
-                    Text(message, color = MaterialTheme.colorScheme.error)
-                }
+                if (message.isNotEmpty()) Text(message)
 
                 Button(
                     onClick = {
-                        if (email.isBlank() || password.isBlank() ||
-                            (isSignup && name.isBlank())
+                        if (email.isBlank() || password.length < 6 ||
+                            (isSignup && userName.isBlank())
                         ) {
-                            message = "Please fill all fields."
-                        } else if (password.length < 6) {
-                            message = "Password must be at least 6 characters."
+                            message = "Fill all fields. Password needs 6 characters."
                         } else {
-                            userName = if (isSignup) name else email.substringBefore("@")
+                            if (!isSignup && userName.isBlank()) {
+                                userName = email.substringBefore("@")
+                            }
                             isLoggedIn = true
                             message = ""
                         }
@@ -140,18 +130,71 @@ fun AwaistagApp() {
                     Text(if (isSignup) "Create Account" else "Login")
                 }
 
-                TextButton(
-                    onClick = {
-                        isSignup = !isSignup
-                        message = ""
-                    }
-                ) {
+                TextButton(onClick = {
+                    isSignup = !isSignup
+                    message = ""
+                }) {
                     Text(
-                        if (isSignup)
-                            "Already have an account? Login"
-                        else
-                            "New customer? Create Account"
+                        if (isSignup) "Already registered? Login"
+                        else "New customer? Sign up"
                     )
+                }
+
+            } else if (showProfile) {
+                Text("My Profile", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = userName,
+                    onValueChange = { userName = it },
+                    label = { Text("Full Name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email Address") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Phone Number") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it },
+                    label = { Text("Delivery Address") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it },
+                    label = { Text("City") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        showProfile = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Save Profile")
+                }
+
+                TextButton(onClick = {
+                    showProfile = false
+                }) {
+                    Text("Back to Home")
                 }
 
             } else {
@@ -163,16 +206,25 @@ fun AwaistagApp() {
                     Text("AWAISTAG", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
                     TextButton(onClick = {
+                        showProfile = true
+                    }) {
+                        Text("My Profile")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Welcome, $userName")
+
+                    TextButton(onClick = {
                         showCart = !showCart
                         selectedProduct = null
                     }) {
                         Text(if (showCart) "Back" else "Cart ($count)")
                     }
                 }
-
-                Text("Welcome, $userName!")
-
-                Spacer(Modifier.height(12.dp))
 
                 if (selectedProduct != null) {
                     val product = selectedProduct!!
@@ -298,7 +350,6 @@ fun AwaistagApp() {
                     TextButton(onClick = {
                         isLoggedIn = false
                         showCart = false
-                        selectedProduct = null
                     }) {
                         Text("Logout")
                     }
