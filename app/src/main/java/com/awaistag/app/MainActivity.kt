@@ -2,15 +2,25 @@
 package com.awaistag.app
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class Product(
     val id: Int,
@@ -18,7 +28,8 @@ data class Product(
     val price: Int,
     val category: String,
     val seller: String,
-    val stock: Int = 10
+    val stock: Int = 10,
+    val imageUri: String? = null
 )
 
 data class ProductReview(
@@ -28,12 +39,80 @@ data class ProductReview(
     val comment: String
 )
 
+data class OrderItem(
+    val productId: Int,
+    val productName: String,
+    val seller: String,
+    val quantity: Int,
+    val price: Int,
+    val status: String = "Pending"
+)
+
+data class DemoOrder(
+    val id: Int,
+    val customer: String,
+    val address: String,
+    val items: List<OrderItem>,
+    val total: Int
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
                 AwaistagApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun ProductPhoto(imageUri: String?) {
+    val context = LocalContext.current
+
+    var bitmap by remember(imageUri) {
+        mutableStateOf<android.graphics.Bitmap?>(null)
+    }
+
+    LaunchedEffect(imageUri) {
+        bitmap = if (imageUri.isNullOrBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openInputStream(
+                        Uri.parse(imageUri)
+                    )?.use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }
+    }
+
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap!!.asImageBitmap(),
+            contentDescription = "Product Image",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(170.dp),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(90.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Text("No Product Image")
             }
         }
     }
@@ -52,7 +131,7 @@ fun AwaistagApp() {
     }
 
     val reviews = remember { mutableStateListOf<ProductReview>() }
-    val orders = remember { mutableStateListOf<String>() }
+    val orders = remember { mutableStateListOf<DemoOrder>() }
     val cart = remember { mutableStateListOf<Product>() }
 
     var userName by remember { mutableStateOf("Customer") }
@@ -66,6 +145,7 @@ fun AwaistagApp() {
     var newProductPrice by remember { mutableStateOf("") }
     var newProductCategory by remember { mutableStateOf("") }
     var newProductStock by remember { mutableStateOf("10") }
+    var selectedImageUri by remember { mutableStateOf<String?>(null) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -74,13 +154,20 @@ fun AwaistagApp() {
     var reviewRating by remember { mutableIntStateOf(5) }
     var reviewComment by remember { mutableStateOf("") }
 
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        selectedImageUri = uri?.toString()
+    }
+
     val categories = listOf("All") + products.map {
         it.category
     }.distinct()
 
     val filteredProducts = products.filter { product ->
         product.name.contains(searchQuery, ignoreCase = true) &&
-            (selectedCategory == "All" || product.category == selectedCategory)
+            (selectedCategory == "All" ||
+                product.category == selectedCategory)
     }
 
     Scaffold(
@@ -165,6 +252,9 @@ fun AwaistagApp() {
                         Button(onClick = { page = "Seller" }) {
                             Text("Seller Panel")
                         }
+                        Button(onClick = { page = "SellerOrders" }) {
+                            Text("Seller Orders")
+                        }
                     }
 
                     if (role == "Admin") {
@@ -210,18 +300,26 @@ fun AwaistagApp() {
                                 it.productId == product.id
                             }
 
-                            val averageRating = if (productReviews.isNotEmpty()) {
-                                productReviews.map { it.rating }.average()
-                            } else {
-                                0.0
-                            }
+                            val averageRating =
+                                if (productReviews.isNotEmpty()) {
+                                    productReviews.map {
+                                        it.rating
+                                    }.average()
+                                } else {
+                                    0.0
+                                }
 
                             val cartQuantity = cart.count {
                                 it.id == product.id
                             }
 
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+
+                                    ProductPhoto(product.imageUri)
 
                                     Text(
                                         product.name,
@@ -231,14 +329,7 @@ fun AwaistagApp() {
                                     Text("Category: ${product.category}")
                                     Text("Seller: ${product.seller}")
                                     Text("Price: Rs. ${product.price}")
-
-                                    Text(
-                                        if (product.stock > 0) {
-                                            "Stock Available: ${product.stock}"
-                                        } else {
-                                            "Out of Stock"
-                                        }
-                                    )
+                                    Text("Stock: ${product.stock}")
 
                                     Text(
                                         if (productReviews.isEmpty()) {
@@ -298,42 +389,62 @@ fun AwaistagApp() {
                         Button(
                             onClick = {
                                 if (cart.isNotEmpty()) {
+
                                     val quantities = cart
                                         .groupingBy { it.id }
                                         .eachCount()
 
-                                    var stockAvailable = true
-
-                                    quantities.forEach { (id, quantity) ->
+                                    val stockAvailable = quantities.all {
+                                            (id, quantity) ->
                                         val current = products.find {
                                             it.id == id
                                         }
-
-                                        if (current == null ||
-                                            current.stock < quantity
-                                        ) {
-                                            stockAvailable = false
-                                        }
+                                        current != null &&
+                                            current.stock >= quantity
                                     }
 
                                     if (stockAvailable) {
+
+                                        val orderItems = quantities.mapNotNull {
+                                                (id, quantity) ->
+                                            val current = products.find {
+                                                it.id == id
+                                            }
+
+                                            current?.let {
+                                                OrderItem(
+                                                    productId = it.id,
+                                                    productName = it.name,
+                                                    seller = it.seller,
+                                                    quantity = quantity,
+                                                    price = it.price
+                                                )
+                                            }
+                                        }
+
                                         quantities.forEach { (id, quantity) ->
                                             val index = products.indexOfFirst {
                                                 it.id == id
                                             }
 
                                             if (index >= 0) {
-                                                val current = products[index]
-                                                products[index] = current.copy(
-                                                    stock = current.stock - quantity
-                                                )
+                                                products[index] =
+                                                    products[index].copy(
+                                                        stock = products[index].stock - quantity
+                                                    )
                                             }
                                         }
 
                                         orders.add(
-                                            "Order of ${cart.size} items - Rs. ${
-                                                cart.sumOf { it.price }
-                                            }"
+                                            DemoOrder(
+                                                id = (orders.maxOfOrNull {
+                                                    it.id
+                                                } ?: 0) + 1,
+                                                customer = userName,
+                                                address = address,
+                                                items = orderItems,
+                                                total = cart.sumOf { it.price }
+                                            )
                                         )
 
                                         cart.clear()
@@ -417,8 +528,6 @@ fun AwaistagApp() {
                             style = MaterialTheme.typography.headlineSmall
                         )
 
-                        Text("Add New Product")
-
                         OutlinedTextField(
                             value = newProductName,
                             onValueChange = { newProductName = it },
@@ -449,6 +558,17 @@ fun AwaistagApp() {
 
                         Button(
                             onClick = {
+                                imagePicker.launch("image/*")
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Choose Product Image")
+                        }
+
+                        ProductPhoto(selectedImageUri)
+
+                        Button(
+                            onClick = {
                                 val price = newProductPrice.toIntOrNull()
                                 val stock = newProductStock.toIntOrNull()
 
@@ -460,12 +580,15 @@ fun AwaistagApp() {
                                 ) {
                                     products.add(
                                         Product(
-                                            (products.maxOfOrNull { it.id } ?: 0) + 1,
-                                            newProductName.trim(),
-                                            price,
-                                            newProductCategory.trim(),
-                                            userName,
-                                            stock
+                                            id = (products.maxOfOrNull {
+                                                it.id
+                                            } ?: 0) + 1,
+                                            name = newProductName.trim(),
+                                            price = price,
+                                            category = newProductCategory.trim(),
+                                            seller = userName,
+                                            stock = stock,
+                                            imageUri = selectedImageUri
                                         )
                                     )
 
@@ -473,6 +596,7 @@ fun AwaistagApp() {
                                     newProductPrice = ""
                                     newProductCategory = ""
                                     newProductStock = "10"
+                                    selectedImageUri = null
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -481,7 +605,6 @@ fun AwaistagApp() {
                         }
 
                         Divider()
-
                         Text("Manage Your Products")
 
                         products.filter {
@@ -497,11 +620,9 @@ fun AwaistagApp() {
                                     modifier = Modifier.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(
-                                        product.name,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
 
+                                    ProductPhoto(product.imageUri)
+                                    Text(product.name)
                                     Text("Price: Rs. ${product.price}")
                                     Text("Current Stock: ${product.stock}")
 
@@ -512,25 +633,22 @@ fun AwaistagApp() {
                                         modifier = Modifier.fillMaxWidth()
                                     )
 
-                                    Button(
-                                        onClick = {
-                                            val newStock = stockInput.toIntOrNull()
+                                    Button(onClick = {
+                                        val newStock = stockInput.toIntOrNull()
 
-                                            if (newStock != null && newStock >= 0) {
-                                                val index = products.indexOfFirst {
-                                                    it.id == product.id
-                                                }
-
-                                                if (index >= 0) {
-                                                    products[index] =
-                                                        products[index].copy(
-                                                            stock = newStock
-                                                        )
-                                                }
+                                        if (newStock != null && newStock >= 0) {
+                                            val index = products.indexOfFirst {
+                                                it.id == product.id
                                             }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
+
+                                            if (index >= 0) {
+                                                products[index] =
+                                                    products[index].copy(
+                                                        stock = newStock
+                                                    )
+                                            }
+                                        }
+                                    }) {
                                         Text("Update Stock")
                                     }
 
@@ -549,22 +667,176 @@ fun AwaistagApp() {
                         }
                     }
 
-                    "Orders" -> {
+                    "SellerOrders" -> {
 
                         Text(
-                            "Order History",
+                            "Seller Order Management",
                             style = MaterialTheme.typography.headlineSmall
                         )
 
-                        if (orders.isEmpty()) {
+                        val sellerOrders = orders.filter { order ->
+                            order.items.any { it.seller == userName }
+                        }
+
+                        if (sellerOrders.isEmpty()) {
+                            Text("Abhi aapke products ka koi order nahi hai.")
+                        }
+
+                        sellerOrders.forEach { order ->
+
+                            val sellerItems = order.items.filter {
+                                it.seller == userName
+                            }
+
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+
+                                    Text("Order #${order.id}")
+                                    Text("Customer: ${order.customer}")
+                                    Text("Address: ${order.address.ifBlank { "Not provided" }}")
+
+                                    sellerItems.forEach { item ->
+
+                                        val currentOrder = orders.find {
+                                            it.id == order.id
+                                        }
+
+                                        val currentItem = currentOrder?.items?.find {
+                                            it.productId == item.productId &&
+                                                it.seller == userName
+                                        }
+
+                                        val status = currentItem?.status ?: item.status
+
+                                        Divider()
+
+                                        Text("Product: ${item.productName}")
+                                        Text("Quantity: ${item.quantity}")
+                                        Text("Price: Rs. ${item.price}")
+                                        Text("Status: $status")
+
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Button(
+                                                onClick = {
+                                                    val index = orders.indexOfFirst {
+                                                        it.id == order.id
+                                                    }
+
+                                                    if (index >= 0) {
+                                                        val oldOrder = orders[index]
+                                                        val updatedItems =
+                                                            oldOrder.items.map {
+                                                                if (
+                                                                    it.productId == item.productId &&
+                                                                    it.seller == userName
+                                                                ) {
+                                                                    it.copy(status = "Confirmed")
+                                                                } else it
+                                                            }
+
+                                                        orders[index] =
+                                                            oldOrder.copy(items = updatedItems)
+                                                    }
+                                                }
+                                            ) {
+                                                Text("Confirm")
+                                            }
+
+                                            Button(
+                                                onClick = {
+                                                    val index = orders.indexOfFirst {
+                                                        it.id == order.id
+                                                    }
+
+                                                    if (index >= 0) {
+                                                        val oldOrder = orders[index]
+                                                        val updatedItems =
+                                                            oldOrder.items.map {
+                                                                if (
+                                                                    it.productId == item.productId &&
+                                                                    it.seller == userName
+                                                                ) {
+                                                                    it.copy(status = "Shipped")
+                                                                } else it
+                                                            }
+
+                                                        orders[index] =
+                                                            oldOrder.copy(items = updatedItems)
+                                                    }
+                                                }
+                                            ) {
+                                                Text("Ship")
+                                            }
+
+                                            Button(
+                                                onClick = {
+                                                    val index = orders.indexOfFirst {
+                                                        it.id == order.id
+                                                    }
+
+                                                    if (index >= 0) {
+                                                        val oldOrder = orders[index]
+                                                        val updatedItems =
+                                                            oldOrder.items.map {
+                                                                if (
+                                                                    it.productId == item.productId &&
+                                                                    it.seller == userName
+                                                                ) {
+                                                                    it.copy(status = "Delivered")
+                                                                } else it
+                                                            }
+
+                                                        orders[index] =
+                                                            oldOrder.copy(items = updatedItems)
+                                                    }
+                                                }
+                                            ) {
+                                                Text("Delivered")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    "Orders" -> {
+
+                        Text(
+                            "My Order History",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+
+                        val myOrders = orders.filter {
+                            it.customer == userName
+                        }
+
+                        if (myOrders.isEmpty()) {
                             Text("Abhi koi order nahi hai.")
-                        } else {
-                            orders.forEachIndexed { index, order ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text("Order #${index + 1}")
-                                        Text(order)
-                                        Text("Status: Demo order placed")
+                        }
+
+                        myOrders.forEach { order ->
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+
+                                    Text("Order #${order.id}")
+                                    Text("Total: Rs. ${order.total}")
+                                    Text("Delivery Address: ${order.address}")
+
+                                    order.items.forEach { item ->
+                                        Divider()
+                                        Text(item.productName)
+                                        Text("Seller: ${item.seller}")
+                                        Text("Quantity: ${item.quantity}")
+                                        Text("Status: ${item.status}")
                                     }
                                 }
                             }
@@ -614,12 +886,13 @@ fun AwaistagApp() {
                         )
 
                         Text("Total Products: ${products.size}")
-                        Text("Total Demo Orders: ${orders.size}")
+                        Text("Total Orders: ${orders.size}")
                         Text("Total Stock: ${products.sumOf { it.stock }}")
 
                         products.toList().forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
+                                    ProductPhoto(product.imageUri)
                                     Text(product.name)
                                     Text("Rs. ${product.price}")
                                     Text("Seller: ${product.seller}")
@@ -639,9 +912,24 @@ fun AwaistagApp() {
                             }
                         }
 
-                        Text(
-                            "Admin demo hai; real admin security backend se lagani hogi."
-                        )
+                        Divider()
+                        Text("All Customer Orders")
+
+                        orders.forEach { order ->
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text("Order #${order.id}")
+                                    Text("Customer: ${order.customer}")
+                                    Text("Total: Rs. ${order.total}")
+
+                                    order.items.forEach { item ->
+                                        Text("${item.productName} - ${item.status}")
+                                    }
+                                }
+                            }
+                        }
+
+                        Text("Admin demo hai; real admin security backend se lagani hogi.")
                     }
                 }
 
