@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -57,6 +56,26 @@ fun AwaistagApp() {
     var newProductPrice by remember { mutableStateOf("") }
     var newProductCategory by remember { mutableStateOf("") }
 
+    // Product Search and Category Filter
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All") }
+
+    val categories = listOf("All") + products.map {
+        it.category
+    }.distinct()
+
+    val filteredProducts = products.filter { product ->
+        val matchesName = product.name.contains(
+            searchQuery,
+            ignoreCase = true
+        )
+        val matchesCategory =
+            selectedCategory == "All" ||
+            product.category == selectedCategory
+
+        matchesName && matchesCategory
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Awaistag Shopping") })
@@ -73,7 +92,10 @@ fun AwaistagApp() {
         ) {
 
             if (!loggedIn) {
-                Text("Welcome to Awaistag", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Welcome to Awaistag",
+                    style = MaterialTheme.typography.headlineSmall
+                )
 
                 OutlinedTextField(
                     value = userName,
@@ -112,6 +134,7 @@ fun AwaistagApp() {
                 }
 
                 Text("Demo login: real account security abhi connected nahi hai.")
+
             } else {
 
                 Text(
@@ -120,12 +143,18 @@ fun AwaistagApp() {
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Home" }) { Text("Home") }
-                    Button(onClick = { page = "Profile" }) { Text("Profile") }
+                    Button(onClick = { page = "Home" }) {
+                        Text("Home")
+                    }
+                    Button(onClick = { page = "Profile" }) {
+                        Text("Profile")
+                    }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Orders" }) { Text("Orders") }
+                    Button(onClick = { page = "Orders" }) {
+                        Text("Orders")
+                    }
 
                     if (role == "Seller") {
                         Button(onClick = { page = "Seller" }) {
@@ -143,12 +172,51 @@ fun AwaistagApp() {
                 when (page) {
 
                     "Home" -> {
-                        Text("Products", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Products",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
-                        products.forEach { product ->
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            label = { Text("Search Products") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text(
+                            "Categories",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        categories.forEach { category ->
+                            Row {
+                                RadioButton(
+                                    selected = selectedCategory == category,
+                                    onClick = {
+                                        selectedCategory = category
+                                    }
+                                )
+                                Text(
+                                    category,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                            }
+                        }
+
+                        Text("Available Products: ${filteredProducts.size}")
+
+                        if (filteredProducts.isEmpty()) {
+                            Text("No products found.")
+                        }
+
+                        filteredProducts.forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(product.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        product.name,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
                                     Text("Category: ${product.category}")
                                     Text("Seller: ${product.seller}")
                                     Text("Price: Rs. ${product.price}")
@@ -162,7 +230,7 @@ fun AwaistagApp() {
                             }
                         }
 
-                        Divider()
+                        HorizontalDivider()
 
                         Text("Cart: ${cart.size} items")
                         Text("Total: Rs. ${cart.sumOf { it.price }}")
@@ -184,7 +252,10 @@ fun AwaistagApp() {
                     }
 
                     "Seller" -> {
-                        Text("Seller Panel", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Seller Panel",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
                         Text("Apne products add aur manage karein.")
 
                         OutlinedTextField(
@@ -211,7 +282,8 @@ fun AwaistagApp() {
                         Button(
                             onClick = {
                                 val price = newProductPrice.toIntOrNull()
-                                if (newProductName.isNotBlank() &&
+                                if (
+                                    newProductName.isNotBlank() &&
                                     newProductCategory.isNotBlank() &&
                                     price != null && price > 0
                                 ) {
@@ -234,7 +306,10 @@ fun AwaistagApp() {
                             Text("Add Product")
                         }
 
-                        Text("My Products", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "My Products",
+                            style = MaterialTheme.typography.titleLarge
+                        )
 
                         products.filter { it.seller == userName }.forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
@@ -254,7 +329,10 @@ fun AwaistagApp() {
                     }
 
                     "Orders" -> {
-                        Text("Order History", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Order History",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         if (orders.isEmpty()) {
                             Text("Abhi koi order nahi hai.")
@@ -272,7 +350,10 @@ fun AwaistagApp() {
                     }
 
                     "Profile" -> {
-                        Text("My Profile", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "My Profile",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         OutlinedTextField(
                             value = userName,
@@ -303,17 +384,27 @@ fun AwaistagApp() {
                     }
 
                     "Admin" -> {
-                        Text("Admin Dashboard", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Admin Dashboard",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text("Total Products: ${products.size}")
                                 Text("Total Demo Orders: ${orders.size}")
-                                Text("Total Sellers: ${products.map { it.seller }.distinct().size}")
+                                Text(
+                                    "Total Sellers: ${
+                                        products.map { it.seller }.distinct().size
+                                    }"
+                                )
                             }
                         }
 
-                        Text("Product Management", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Product Management",
+                            style = MaterialTheme.typography.titleLarge
+                        )
 
                         products.toList().forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
