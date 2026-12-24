@@ -4,40 +4,39 @@ package com.awaistag.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Dialog
-import java.util.UUID
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.DocumentSnapshot
 
-private val Orange = Color(0xFFFF6A00)
-private val Background = Color(0xFFF6F6F6)
+private const val OWNER_EMAIL = "okaleem38@gmail.com"
 
-data class Product(
-    val id: String = UUID.randomUUID().toString(),
-    val name: String,
-    val price: Double,
-    val category: String,
-    val seller: String = "Awaistag Seller",
-    val stock: Int = 10,
-    val rating: Double = 4.5,
-    val description: String = "Quality product from Awaistag."
+private val adminSections = listOf(
+    "Dashboard",
+    "Products",
+    "Sellers",
+    "Customers",
+    "Orders",
+    "Offers",
+    "Settings"
 )
 
-data class ShopOrder(
-    val id: String = UUID.randomUUID().toString().take(8),
-    val productName: String,
-    val price: Double,
-    val quantity: Int,
-    var status: String = "Order Placed"
+data class AdminRecord(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val status: String = ""
 )
 
 class MainActivity : ComponentActivity() {
@@ -45,7 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                AwaistagApp()
+                OwnerAdminApp()
             }
         }
     }
@@ -53,98 +52,189 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AwaistagApp() {
-    val products = remember {
-        mutableStateListOf(
-            Product(name = "Wireless Headphones", price = 2499.0, category = "Electronics"),
-            Product(name = "Smart Watch", price = 3999.0, category = "Electronics"),
-            Product(name = "Men Casual Shirt", price = 1499.0, category = "Fashion"),
-            Product(name = "Ladies Handbag", price = 2199.0, category = "Fashion"),
-            Product(name = "Skin Care Set", price = 1799.0, category = "Beauty"),
-            Product(name = "Room Decoration Light", price = 999.0, category = "Home"),
-            Product(name = "Sports Shoes", price = 2999.0, category = "Fashion"),
-            Product(name = "Bluetooth Speaker", price = 1899.0, category = "Electronics")
-        )
-    }
+fun OwnerAdminApp() {
+    val auth = remember { FirebaseAuth.getInstance() }
+    val db = remember { FirebaseFirestore.getInstance() }
 
-    val cart = remember { mutableStateMapOf<String, Int>() }
-    val wishlist = remember { mutableStateListOf<String>() }
-    val orders = remember { mutableStateListOf<ShopOrder>() }
-    val reviews = remember { mutableStateListOf<String>() }
-    val messages = remember { mutableStateListOf<String>() }
+    var email by remember { mutableStateOf(OWNER_EMAIL) }
+    var password by remember { mutableStateOf("") }
+    var loggedIn by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var section by remember { mutableStateOf("Dashboard") }
 
-    var page by remember { mutableStateOf("Home") }
-    var search by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("All") }
-    var role by remember { mutableStateOf("Customer") }
-    var customerName by remember { mutableStateOf("Customer") }
-    var address by remember { mutableStateOf("") }
+    var products by remember { mutableStateOf(listOf<AdminRecord>()) }
+    var sellers by remember { mutableStateOf(listOf<AdminRecord>()) }
+    var customers by remember { mutableStateOf(listOf<AdminRecord>()) }
+    var orders by remember { mutableStateOf(listOf<AdminRecord>()) }
+    var offers by remember { mutableStateOf(listOf<AdminRecord>()) }
+    var settings by remember { mutableStateOf(listOf<AdminRecord>()) }
 
-    var showAddProduct by remember { mutableStateOf(false) }
-    var showReview by remember { mutableStateOf(false) }
-    var selectedProduct by remember { mutableStateOf<Product?>(null) }
-    var newName by remember { mutableStateOf("") }
-    var newPrice by remember { mutableStateOf("") }
-    var newCategory by remember { mutableStateOf("Electronics") }
-    var newStock by remember { mutableStateOf("10") }
-    var reviewText by remember { mutableStateOf("") }
-    var messageText by remember { mutableStateOf("") }
-    var coupon by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var addTitle by remember { mutableStateOf("") }
+    var addPrice by remember { mutableStateOf("") }
+    var addDescription by remember { mutableStateOf("") }
 
-    val categories = listOf(
-        "All", "Electronics", "Fashion", "Beauty", "Home", "Sports", "Other"
-    )
+    var selectedCollection by remember { mutableStateOf("products") }
+    var selectedRecord by remember { mutableStateOf<AdminRecord?>(null) }
 
-    val cartCount = cart.values.sum()
-    val cartTotal = products.sumOf { product ->
-        product.price * (cart[product.id] ?: 0)
-    }
-
-    val visibleProducts = products.filter {
-        (category == "All" || it.category == category) &&
-        it.name.contains(search, ignoreCase = true)
-    }
-
-    fun addToCart(product: Product) {
-        if (product.stock > 0) {
-            cart[product.id] = (cart[product.id] ?: 0) + 1
-            notice = "${product.name} added to cart"
-        } else {
-            notice = "Product is out of stock"
+    fun recordsFrom(
+        documents: List<DocumentSnapshot>
+    ): List<AdminRecord> {
+        return documents.map { doc ->
+            AdminRecord(
+                id = doc.id,
+                title = doc.getString("name")
+                    ?: doc.getString("title")
+                    ?: doc.getString("email")
+                    ?: doc.id,
+                subtitle = doc.getString("description")
+                    ?: doc.getString("price")
+                    ?: doc.getString("email")
+                    ?: "",
+                status = doc.getString("status") ?: "Active"
+            )
         }
     }
 
-    fun placeOrder() {
-        if (cart.isEmpty()) {
-            notice = "Your cart is empty"
+    fun loadCollection(
+        collection: String,
+        onLoaded: (List<AdminRecord>) -> Unit
+    ) {
+        db.collection(collection)
+            .get()
+            .addOnSuccessListener { result ->
+                onLoaded(recordsFrom(result.documents))
+            }
+            .addOnFailureListener {
+                message = "$collection load nahi ho saka: ${it.localizedMessage}"
+            }
+    }
+
+    fun refreshAll() {
+        loadCollection("products") { products = it }
+        loadCollection("sellers") { sellers = it }
+        loadCollection("customers") { customers = it }
+        loadCollection("orders") { orders = it }
+        loadCollection("offers") { offers = it }
+        loadCollection("settings") { settings = it }
+    }
+
+    fun verifyOwner() {
+        val user = auth.currentUser
+
+        if (user == null) {
+            loggedIn = false
             return
         }
-        if (address.isBlank()) {
-            notice = "Please enter your delivery address in Profile"
-            page = "Profile"
-            return
-        }
 
-        cart.forEach { (id, quantity) ->
-            val product = products.find { it.id == id }
-            if (product != null && product.stock >= quantity) {
-                orders.add(
-                    ShopOrder(
-                        productName = product.name,
-                        price = product.price,
-                        quantity = quantity
-                    )
-                )
-                val index = products.indexOfFirst { it.id == id }
-                if (index >= 0) {
-                    products[index] = product.copy(stock = product.stock - quantity)
-                }
+        user.reload().addOnCompleteListener {
+            val current = auth.currentUser
+
+            if (
+                current != null &&
+                current.email.equals(OWNER_EMAIL, ignoreCase = true) &&
+                current.isEmailVerified
+            ) {
+                loggedIn = true
+                message = "Owner login successful"
+                refreshAll()
+            } else {
+                auth.signOut()
+                loggedIn = false
+                message = "Verified Owner account required."
             }
         }
-        cart.clear()
-        notice = "Demo order placed successfully"
-        page = "Orders"
+    }
+
+    LaunchedEffect(Unit) {
+        verifyOwner()
+    }
+
+    fun updateStatus(
+        collection: String,
+        record: AdminRecord,
+        newStatus: String
+    ) {
+        db.collection(collection)
+            .document(record.id)
+            .update("status", newStatus)
+            .addOnSuccessListener {
+                message = "Status updated: $newStatus"
+                refreshAll()
+            }
+            .addOnFailureListener {
+                message = "Update failed: ${it.localizedMessage}"
+            }
+    }
+
+    fun deleteRecord(
+        collection: String,
+        record: AdminRecord
+    ) {
+        db.collection(collection)
+            .document(record.id)
+            .delete()
+            .addOnSuccessListener {
+                message = "Record deleted"
+                refreshAll()
+            }
+            .addOnFailureListener {
+                message = "Delete failed: ${it.localizedMessage}"
+            }
+    }
+
+    fun saveNewRecord() {
+        if (addTitle.isBlank()) {
+            message = "Name enter karo"
+            return
+        }
+
+        val data = when (selectedCollection) {
+            "products" -> {
+                val price = addPrice.toDoubleOrNull()
+                if (price == null || price < 0) {
+                    message = "Valid price enter karo"
+                    return
+                }
+
+                hashMapOf<String, Any>(
+                    "name" to addTitle.trim(),
+                    "price" to price,
+                    "description" to addDescription,
+                    "category" to "Other",
+                    "stock" to 10,
+                    "seller" to OWNER_EMAIL,
+                    "status" to "Active"
+                )
+            }
+
+            "offers" -> hashMapOf(
+                "title" to addTitle.trim(),
+                "description" to addDescription,
+                "status" to "Active"
+            )
+
+            else -> hashMapOf(
+                "title" to addTitle.trim(),
+                "description" to addDescription,
+                "status" to "Active"
+            )
+        }
+
+        db.collection(selectedCollection)
+            .add(data)
+            .addOnSuccessListener {
+                message = "New record added"
+                showAddDialog = false
+                addTitle = ""
+                addPrice = ""
+                addDescription = ""
+                refreshAll()
+            }
+            .addOnFailureListener {
+                message = "Save failed: ${it.localizedMessage}"
+            }
     }
 
     Scaffold(
@@ -155,708 +245,360 @@ fun AwaistagApp() {
                         Text(
                             "AWAISTAG",
                             fontWeight = FontWeight.Black,
-                            color = Orange
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        Text("Your shopping destination", fontSize = 11.sp)
+                        Text(
+                            "Owner Super Admin",
+                            fontSize = 11.sp
+                        )
                     }
                 },
                 actions = {
-                    TextButton(onClick = { page = "Cart" }) {
-                        Text("🛒 $cartCount", color = Orange)
-                    }
-                    TextButton(onClick = { page = "Wishlist" }) {
-                        Text("♡", color = Orange, fontSize = 22.sp)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
-                )
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                val tabs = listOf(
-                    "Home" to "⌂",
-                    "Categories" to "▦",
-                    "Wishlist" to "♡",
-                    "Orders" to "▤",
-                    "Profile" to "☺"
-                )
-                tabs.forEach { (name, symbol) ->
-                    NavigationBarItem(
-                        selected = page == name,
-                        onClick = { page = name },
-                        icon = { Text(symbol, fontSize = 19.sp) },
-                        label = { Text(name, fontSize = 10.sp) }
-                    )
-                }
-            }
-        },
-        snackbarHost = {
-            if (notice.isNotBlank()) {
-                Snackbar(
-                    action = {
-                        TextButton(onClick = { notice = "" }) {
-                            Text("OK")
+                    if (loggedIn) {
+                        TextButton(
+                            onClick = {
+                                auth.signOut()
+                                loggedIn = false
+                                password = ""
+                                message = "Logged out"
+                            }
+                        ) {
+                            Text("Logout")
                         }
                     }
-                ) {
-                    Text(notice)
                 }
-            }
-        },
-        containerColor = Background
+            )
+        }
     ) { padding ->
 
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (page) {
-                "Home" -> {
-                    OutlinedTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        placeholder = { Text("Search products, brands...") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
+        if (!loggedIn) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "Owner Login",
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text("Awaistag Master Control Panel")
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Orange
-                        ),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Column(Modifier.padding(20.dp)) {
-                            Text(
-                                "WELCOME TO AWAISTAG",
-                                color = Color.White,
-                                fontSize = 21.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Discover products. Shop your way.",
-                                color = Color.White
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                "Special deals and new arrivals",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                Spacer(Modifier.height(20.dp))
 
-                    SectionTitle("Shop by Category")
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(categories.filter { it != "All" }) { item ->
-                            FilterChip(
-                                selected = category == item,
-                                onClick = {
-                                    category = item
-                                    page = "Home"
-                                },
-                                label = { Text(item) }
-                            )
-                        }
-                    }
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Owner Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
 
-                    SectionTitle("Recommended Products")
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
 
-                    ProductGrid(
-                        products = visibleProducts,
-                        wishlist = wishlist,
-                        onProduct = { selectedProduct = it },
-                        onCart = { addToCart(it) },
-                        onWishlist = {
-                            if (wishlist.contains(it.id)) wishlist.remove(it.id)
-                            else wishlist.add(it.id)
-                        }
-                    )
-                }
+                Spacer(Modifier.height(14.dp))
 
-                "Categories" -> {
-                    SectionTitle("All Categories")
-                    categories.filter { it != "All" }.forEach { item ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
-                                .clickable {
-                                    category = item
-                                    page = "Home"
-                                },
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            )
-                        ) {
-                            Row(
-                                Modifier.padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("▦  ", color = Orange)
-                                Text(
-                                    item,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text("›", color = Orange, fontSize = 22.sp)
+                Button(
+                    onClick = {
+                        if (!email.trim().equals(OWNER_EMAIL, true)) {
+                            message = "Owner email allowed nahi hai"
+                        } else if (password.isBlank()) {
+                            message = "Password enter karo"
+                        } else {
+                            loading = true
+                            auth.signInWithEmailAndPassword(
+                                OWNER_EMAIL,
+                                password
+                            ).addOnCompleteListener { task ->
+                                loading = false
+                                password = ""
+
+                                if (task.isSuccessful) {
+                                    verifyOwner()
+                                } else {
+                                    message = task.exception?.localizedMessage
+                                        ?: "Login failed"
+                                }
                             }
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !loading
+                ) {
+                    Text(if (loading) "Please wait..." else "Secure Owner Login")
                 }
 
-                "Wishlist" -> {
-                    SectionTitle("My Wishlist")
-                    val saved = products.filter { wishlist.contains(it.id) }
-                    if (saved.isEmpty()) EmptyMessage("Your wishlist is empty")
-                    else {
-                        ProductGrid(
-                            products = saved,
-                            wishlist = wishlist,
-                            onProduct = { selectedProduct = it },
-                            onCart = { addToCart(it) },
-                            onWishlist = { wishlist.remove(it.id) }
+                TextButton(
+                    onClick = {
+                        auth.sendPasswordResetEmail(OWNER_EMAIL)
+                            .addOnSuccessListener {
+                                message = "Password reset email sent"
+                            }
+                            .addOnFailureListener {
+                                message = it.localizedMessage ?: "Reset failed"
+                            }
+                    }
+                ) {
+                    Text("Forgot Password?")
+                }
+
+                if (message.isNotBlank()) {
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(
+                        "Welcome, Owner",
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(OWNER_EMAIL, fontSize = 12.sp)
+                }
+
+                ScrollableTabRow(
+                    selectedTabIndex = adminSections.indexOf(section)
+                        .coerceAtLeast(0)
+                ) {
+                    adminSections.forEach { tab ->
+                        Tab(
+                            selected = section == tab,
+                            onClick = { section = tab },
+                            text = { Text(tab) }
                         )
                     }
                 }
 
-                "Cart" -> {
-                    SectionTitle("Shopping Cart")
-                    if (cart.isEmpty()) {
-                        EmptyMessage("Your cart is empty")
-                    } else {
-                        LazyColumn(Modifier.weight(1f)) {
-                            items(cart.keys.toList()) { id ->
-                                val product = products.find { it.id == id }
-                                if (product != null) {
-                                    Card(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = Color.White
-                                        )
-                                    ) {
-                                        Column(Modifier.padding(14.dp)) {
-                                            Text(product.name, fontWeight = FontWeight.Bold)
-                                            Text("Rs. ${product.price}")
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text("Quantity: ${cart[id] ?: 0}")
-                                                Spacer(Modifier.weight(1f))
-                                                TextButton(onClick = {
-                                                    val count = cart[id] ?: 0
-                                                    if (count <= 1) cart.remove(id)
-                                                    else cart[id] = count - 1
-                                                }) { Text("−") }
-                                                TextButton(onClick = {
-                                                    addToCart(product)
-                                                }) { Text("+") }
-                                                TextButton(onClick = {
-                                                    cart.remove(id)
-                                                }) { Text("Remove", color = Color.Red) }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Card(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
-                            )
+                when (section) {
+                    "Dashboard" -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(12.dp)
                         ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text("Subtotal: Rs. ${"%.2f".format(cartTotal)}")
-                                Text("Delivery charges: Calculated by seller")
+                            item {
                                 Text(
-                                    "Total: Rs. ${"%.2f".format(cartTotal)}",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp
+                                    "Platform Overview",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                AdminStat("Products", products.size)
+                                AdminStat("Sellers", sellers.size)
+                                AdminStat("Customers", customers.size)
+                                AdminStat("Orders", orders.size)
+                                AdminStat("Offers", offers.size)
+                                AdminStat("Settings", settings.size)
+
                                 Button(
-                                    onClick = { page = "Checkout" },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Orange
-                                    )
+                                    onClick = { refreshAll() },
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Proceed to Checkout")
+                                    Text("Refresh All Data")
                                 }
                             }
                         }
                     }
-                }
 
-                "Checkout" -> {
-                    SectionTitle("Checkout")
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Delivery Address", fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = address,
-                                onValueChange = { address = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Enter your full address") }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text("Order Summary", fontWeight = FontWeight.Bold)
-                            Text("Items: $cartCount")
-                            Text("Total: Rs. ${"%.2f".format(cartTotal)}")
-                            Spacer(Modifier.height(12.dp))
-                            Text("Payment method: Add your payment method here")
-                            Text(
-                                "Payment integration is not connected in this demo.",
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
-                            Button(
-                                onClick = { placeOrder() },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Orange
-                                )
-                            ) {
-                                Text("Place Demo Order")
-                            }
-                        }
-                    }
-                }
-
-                "Orders" -> {
-                    SectionTitle("My Orders")
-                    if (orders.isEmpty()) {
-                        EmptyMessage("You have no orders yet")
-                    } else {
-                        LazyColumn {
-                            items(orders.reversed()) { order ->
-                                Card(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = Color.White
-                                    )
-                                ) {
-                                    Column(Modifier.padding(16.dp)) {
-                                        Text("Order #${order.id}", color = Orange)
-                                        Text(
-                                            order.productName,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text("Quantity: ${order.quantity}")
-                                        Text("Total: Rs. ${order.price * order.quantity}")
-                                        Text(
-                                            "Status: ${order.status}",
-                                            color = Color(0xFF16834A)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                "Profile" -> {
-                    SectionTitle("My Account")
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Customer Profile", fontWeight = FontWeight.Bold)
-                            OutlinedTextField(
-                                value = customerName,
-                                onValueChange = { customerName = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Your name") }
-                            )
-                            OutlinedTextField(
-                                value = address,
-                                onValueChange = { address = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Delivery address") }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text("Account type", fontWeight = FontWeight.Bold)
-                            listOf("Customer", "Seller", "Admin").forEach {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = role == it,
-                                        onClick = { role = it }
-                                    )
-                                    Text(it)
-                                }
-                            }
-                            Text(
-                                "Demo role selection only. Real account verification is not connected.",
-                                fontSize = 11.sp,
-                                color = Color.Gray
-                            )
-                            Button(
-                                onClick = { notice = "Profile updated on this screen" },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Orange
-                                )
-                            ) {
-                                Text("Save Profile")
-                            }
-                        }
-                    }
-
-                    MenuCard("Seller Center") { page = "Seller" }
-                    MenuCard("Admin Dashboard") { page = "Admin" }
-                    MenuCard("Chat Support") { page = "Chat" }
-                    MenuCard("Offers & Coupons") { page = "Offers" }
-                }
-
-                "Seller" -> {
-                    SectionTitle("Seller Center")
-                    Button(
-                        onClick = {
-                            newName = ""
-                            newPrice = ""
-                            newStock = "10"
-                            showAddProduct = true
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Orange
-                        )
-                    ) {
-                        Text("+ Add New Product")
-                    }
-
-                    Text(
-                        "Your listed products: ${products.count { it.seller == customerName }}",
-                        modifier = Modifier.padding(14.dp)
-                    )
-                    Text(
-                        "Seller order management",
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    LazyColumn {
-                        items(products.filter { it.seller == customerName }) { product ->
-                            Card(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color.White
-                                )
-                            ) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(product.name, fontWeight = FontWeight.Bold)
-                                    Text("Rs. ${product.price} • Stock: ${product.stock}")
-                                    TextButton(onClick = {
-                                        products.remove(product)
-                                    }) {
-                                        Text("Delete Product", color = Color.Red)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    TextButton(onClick = { page = "Orders" }) {
-                        Text("View Orders")
-                    }
-                }
-
-                "Admin" -> {
-                    SectionTitle("Admin Dashboard")
-                    val revenue = orders.sumOf { it.price * it.quantity }
-                    DashboardCard("Total Products", products.size.toString())
-                    DashboardCard("Total Orders", orders.size.toString())
-                    DashboardCard("Total Wishlist Items", wishlist.size.toString())
-                    DashboardCard("Demo Order Value", "Rs. $revenue")
-                    DashboardCard("Reviews", reviews.size.toString())
-
-                    Text(
-                        "Product Management",
-                        modifier = Modifier.padding(14.dp),
-                        fontWeight = FontWeight.Bold
-                    )
-                    LazyColumn {
-                        items(products.toList()) { product ->
-                            Card(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color.White
-                                )
-                            ) {
-                                Row(
-                                    Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(product.name, fontWeight = FontWeight.Bold)
-                                        Text("Rs. ${product.price} • ${product.seller}")
-                                    }
-                                    TextButton(onClick = {
-                                        products.remove(product)
-                                    }) {
-                                        Text("Delete", color = Color.Red)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                "Offers" -> {
-                    SectionTitle("Offers & Coupons")
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Special Shopping Offers", fontWeight = FontWeight.Bold)
-                            Text("Add your own promotional campaigns here.")
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = coupon,
-                                onValueChange = { coupon = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Enter coupon code") }
-                            )
-                            Button(
-                                onClick = {
-                                    notice = if (coupon.isBlank()) {
-                                        "Enter a coupon code"
-                                    } else {
-                                        "Demo coupon entered: $coupon"
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Orange
-                                )
-                            ) {
-                                Text("Apply Coupon")
-                            }
-                            Text(
-                                "Coupon validation and discount calculation need backend rules.",
-                                fontSize = 11.sp,
-                                color = Color.Gray
-                            )
-                        }
-                    }
-                }
-
-                "Chat" -> {
-                    SectionTitle("Awaistag Chat")
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(messages) { message ->
-                            Card(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color.White
-                                )
-                            ) {
-                                Text(message, Modifier.padding(14.dp))
-                            }
-                        }
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = messageText,
-                            onValueChange = { messageText = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text("Write a message") }
-                        )
-                        Button(
-                            onClick = {
-                                if (messageText.isNotBlank()) {
-                                    messages.add("$customerName: $messageText")
-                                    messageText = ""
-                                }
+                    "Products" -> {
+                        AdminListScreen(
+                            title = "Product Management",
+                            records = products,
+                            addLabel = "Add Product",
+                            onAdd = {
+                                selectedCollection = "products"
+                                showAddDialog = true
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Orange
-                            )
-                        ) {
-                            Text("Send")
-                        }
+                            onDelete = {
+                                deleteRecord("products", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "products",
+                                    it,
+                                    if (it.status == "Active") "Hidden" else "Active"
+                                )
+                            }
+                        )
                     }
-                    Text(
-                        "Local demo chat. Messages are not sent to another user.",
-                        Modifier.padding(12.dp),
-                        fontSize = 11.sp,
-                        color = Color.Gray
-                    )
+
+                    "Sellers" -> {
+                        AdminListScreen(
+                            title = "Seller Management",
+                            records = sellers,
+                            addLabel = "Refresh Sellers",
+                            onAdd = { loadCollection("sellers") { sellers = it } },
+                            onDelete = {
+                                deleteRecord("sellers", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "sellers",
+                                    it,
+                                    if (it.status == "Approved") "Blocked" else "Approved"
+                                )
+                            },
+                            statusButton = true
+                        )
+                    }
+
+                    "Customers" -> {
+                        AdminListScreen(
+                            title = "Customer Management",
+                            records = customers,
+                            addLabel = "Refresh Customers",
+                            onAdd = {
+                                loadCollection("customers") { customers = it }
+                            },
+                            onDelete = {
+                                deleteRecord("customers", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "customers",
+                                    it,
+                                    if (it.status == "Blocked") "Active" else "Blocked"
+                                )
+                            },
+                            statusButton = true
+                        )
+                    }
+
+                    "Orders" -> {
+                        AdminListScreen(
+                            title = "Order Management",
+                            records = orders,
+                            addLabel = "Refresh Orders",
+                            onAdd = {
+                                loadCollection("orders") { orders = it }
+                            },
+                            onDelete = {
+                                deleteRecord("orders", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "orders",
+                                    it,
+                                    nextOrderStatus(it.status)
+                                )
+                            },
+                            statusButton = true,
+                            statusLabel = "Next Status"
+                        )
+                    }
+
+                    "Offers" -> {
+                        AdminListScreen(
+                            title = "Offers & Coupons",
+                            records = offers,
+                            addLabel = "Add Offer",
+                            onAdd = {
+                                selectedCollection = "offers"
+                                showAddDialog = true
+                            },
+                            onDelete = {
+                                deleteRecord("offers", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "offers",
+                                    it,
+                                    if (it.status == "Active") "Inactive" else "Active"
+                                )
+                            }
+                        )
+                    }
+
+                    "Settings" -> {
+                        AdminListScreen(
+                            title = "Platform Settings",
+                            records = settings,
+                            addLabel = "Add Setting",
+                            onAdd = {
+                                selectedCollection = "settings"
+                                showAddDialog = true
+                            },
+                            onDelete = {
+                                deleteRecord("settings", it)
+                            },
+                            onStatus = {
+                                updateStatus(
+                                    "settings",
+                                    it,
+                                    if (it.status == "Active") "Inactive" else "Active"
+                                )
+                            }
+                        )
+                    }
                 }
 
-                else -> {
-                    SectionTitle("Awaistag")
-                    EmptyMessage("Select a section")
+                if (message.isNotBlank()) {
+                    Text(
+                        message,
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
     }
 
-    if (showAddProduct) {
+    if (showAddDialog) {
         AlertDialog(
-            onDismissRequest = { showAddProduct = false },
-            title = { Text("Add New Product") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        label = { Text("Product name") }
-                    )
-                    OutlinedTextField(
-                        value = newPrice,
-                        onValueChange = { newPrice = it },
-                        label = { Text("Price (Rs.)") }
-                    )
-                    OutlinedTextField(
-                        value = newCategory,
-                        onValueChange = { newCategory = it },
-                        label = { Text("Category") }
-                    )
-                    OutlinedTextField(
-                        value = newStock,
-                        onValueChange = { newStock = it },
-                        label = { Text("Stock quantity") }
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val price = newPrice.toDoubleOrNull()
-                    val stock = newStock.toIntOrNull()
-                    if (newName.isNotBlank() && price != null &&
-                        price >= 0 && stock != null && stock >= 0
-                    ) {
-                        products.add(
-                            Product(
-                                name = newName,
-                                price = price,
-                                category = newCategory.ifBlank { "Other" },
-                                seller = customerName,
-                                stock = stock
-                            )
-                        )
-                        showAddProduct = false
-                        notice = "Product added"
-                    } else {
-                        notice = "Enter valid product details"
+            onDismissRequest = { showAddDialog = false },
+            title = {
+                Text(
+                    when (selectedCollection) {
+                        "products" -> "Add Product"
+                        "offers" -> "Add Offer"
+                        else -> "Add Setting"
                     }
-                }) {
-                    Text("Add Product", color = Orange)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddProduct = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    selectedProduct?.let { product ->
-        AlertDialog(
-            onDismissRequest = { selectedProduct = null },
-            title = { Text(product.name) },
-            text = {
-                Column {
-                    Text("Category: ${product.category}")
-                    Text("Price: Rs. ${product.price}")
-                    Text("Seller: ${product.seller}")
-                    Text("Stock: ${product.stock}")
-                    Text("Rating: ⭐ ${product.rating}")
-                    Spacer(Modifier.height(8.dp))
-                    Text(product.description)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Customer Reviews", fontWeight = FontWeight.Bold)
-                    reviews.takeLast(5).forEach { Text("• $it") }
-                    TextButton(onClick = {
-                        showReview = true
-                    }) {
-                        Text("Write a Review")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    addToCart(product)
-                    selectedProduct = null
-                }) {
-                    Text("Add to Cart", color = Orange)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedProduct = null }) {
-                    Text("Close")
-                }
-            }
-        )
-    }
-
-    if (showReview) {
-        AlertDialog(
-            onDismissRequest = { showReview = false },
-            title = { Text("Write a Review") },
-            text = {
-                OutlinedTextField(
-                    value = reviewText,
-                    onValueChange = { reviewText = it },
-                    label = { Text("Your review") }
                 )
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (reviewText.isNotBlank()) {
-                        reviews.add("$customerName: $reviewText")
-                        reviewText = ""
-                        showReview = false
-                        notice = "Review added"
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = addTitle,
+                        onValueChange = { addTitle = it },
+                        label = { Text("Name / Title") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (selectedCollection == "products") {
+                        OutlinedTextField(
+                            value = addPrice,
+                            onValueChange = { addPrice = it },
+                            label = { Text("Price") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                }) {
-                    Text("Submit", color = Orange)
+
+                    OutlinedTextField(
+                        value = addDescription,
+                        onValueChange = { addDescription = it },
+                        label = { Text("Description") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { saveNewRecord() }) {
+                    Text("Save")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showReview = false }) {
+                TextButton(onClick = { showAddDialog = false }) {
                     Text("Cancel")
                 }
             }
@@ -865,138 +607,123 @@ fun AwaistagApp() {
 }
 
 @Composable
-fun SectionTitle(title: String) {
-    Text(
-        title,
-        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 8.dp),
-        fontSize = 19.sp,
-        fontWeight = FontWeight.Bold
-    )
-}
-
-@Composable
-fun EmptyMessage(message: String) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(35.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(message, color = Color.Gray)
-    }
-}
-
-@Composable
-fun MenuCard(title: String, onClick: () -> Unit) {
+fun AdminStat(title: String, count: Int) {
     Card(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.padding(17.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(title, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Text("›", color = Orange, fontSize = 22.sp)
+            Text(title, fontWeight = FontWeight.Medium)
+            Text(
+                count.toString(),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
 
 @Composable
-fun DashboardCard(title: String, value: String) {
-    Card(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, Modifier.weight(1f))
-            Text(value, color = Orange, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-fun ProductGrid(
-    products: List<Product>,
-    wishlist: List<String>,
-    onProduct: (Product) -> Unit,
-    onCart: (Product) -> Unit,
-    onWishlist: (Product) -> Unit
+fun AdminListScreen(
+    title: String,
+    records: List<AdminRecord>,
+    addLabel: String,
+    onAdd: () -> Unit,
+    onDelete: (AdminRecord) -> Unit,
+    onStatus: (AdminRecord) -> Unit,
+    statusButton: Boolean = true,
+    statusLabel: String = "Change Status"
 ) {
-    if (products.isEmpty()) {
-        EmptyMessage("No products found")
-        return
-    }
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            title,
+            modifier = Modifier.padding(14.dp),
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold
+        )
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(products, key = { it.id }) { product ->
-            Card(
+        Button(
+            onClick = onAdd,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+        ) {
+            Text(addLabel)
+        }
+
+        if (records.isEmpty()) {
+            Box(
                 Modifier
                     .fillMaxWidth()
-                    .clickable { onProduct(product) },
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(14.dp)
+                    .weight(1f),
+                contentAlignment = Alignment.Center
             ) {
-                Column(Modifier.padding(10.dp)) {
-                    Box(
-                        Modifier
+                Text("No records found")
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(10.dp)
+            ) {
+                items(records, key = { it.id }) { record ->
+                    Card(
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .height(105.dp)
-                            .background(Color(0xFFFFF0E5), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
+                            .padding(vertical = 5.dp),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("🛍️", fontSize = 42.sp)
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        product.name,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        minLines = 2
-                    )
-                    Text(
-                        "Rs. ${product.price}",
-                        color = Orange,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("⭐ ${product.rating}  •  ${product.category}", fontSize = 10.sp)
-                    Text("Stock: ${product.stock}", fontSize = 11.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { onWishlist(product) }) {
+                        Column(Modifier.padding(14.dp)) {
                             Text(
-                                if (wishlist.contains(product.id)) "♥" else "♡",
-                                color = Orange
+                                record.title,
+                                fontWeight = FontWeight.Bold
                             )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Button(
-                            onClick = { onCart(product) },
-                            contentPadding = PaddingValues(
-                                horizontal = 10.dp,
-                                vertical = 5.dp
-                            ),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Orange
+                            if (record.subtitle.isNotBlank()) {
+                                Text(record.subtitle)
+                            }
+                            Text(
+                                "Status: ${record.status}",
+                                color = MaterialTheme.colorScheme.primary
                             )
-                        ) {
-                            Text("Add", fontSize = 11.sp)
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                if (statusButton) {
+                                    TextButton(
+                                        onClick = { onStatus(record) }
+                                    ) {
+                                        Text(statusLabel)
+                                    }
+                                }
+
+                                TextButton(
+                                    onClick = { onDelete(record) }
+                                ) {
+                                    Text(
+                                        "Delete",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+fun nextOrderStatus(current: String): String {
+    return when (current) {
+        "Pending" -> "Confirmed"
+        "Confirmed" -> "Shipped"
+        "Shipped" -> "Delivered"
+        "Delivered" -> "Delivered"
+        else -> "Confirmed"
     }
 }
