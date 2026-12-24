@@ -20,6 +20,13 @@ data class Product(
     val seller: String
 )
 
+data class ProductReview(
+    val productId: Int,
+    val customer: String,
+    val rating: Int,
+    val comment: String
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +41,7 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AwaistagApp() {
+
     val products = remember {
         mutableStateListOf(
             Product(1, "Smart Watch", 2500, "Electronics", "Awaistag Store"),
@@ -42,6 +50,7 @@ fun AwaistagApp() {
         )
     }
 
+    val reviews = remember { mutableStateListOf<ProductReview>() }
     val orders = remember { mutableStateListOf<String>() }
     val cart = remember { mutableStateListOf<Product>() }
 
@@ -56,24 +65,20 @@ fun AwaistagApp() {
     var newProductPrice by remember { mutableStateOf("") }
     var newProductCategory by remember { mutableStateOf("") }
 
-    // Product Search and Category Filter
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
+
+    var reviewProductId by remember { mutableIntStateOf(-1) }
+    var reviewRating by remember { mutableIntStateOf(5) }
+    var reviewComment by remember { mutableStateOf("") }
 
     val categories = listOf("All") + products.map {
         it.category
     }.distinct()
 
     val filteredProducts = products.filter { product ->
-        val matchesName = product.name.contains(
-            searchQuery,
-            ignoreCase = true
-        )
-        val matchesCategory =
-            selectedCategory == "All" ||
-            product.category == selectedCategory
-
-        matchesName && matchesCategory
+        product.name.contains(searchQuery, ignoreCase = true) &&
+            (selectedCategory == "All" || product.category == selectedCategory)
     }
 
     Scaffold(
@@ -92,10 +97,8 @@ fun AwaistagApp() {
         ) {
 
             if (!loggedIn) {
-                Text(
-                    "Welcome to Awaistag",
-                    style = MaterialTheme.typography.headlineSmall
-                )
+
+                Text("Welcome to Awaistag", style = MaterialTheme.typography.headlineSmall)
 
                 OutlinedTextField(
                     value = userName,
@@ -137,24 +140,15 @@ fun AwaistagApp() {
 
             } else {
 
-                Text(
-                    "Welcome, $userName ($role)",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Text("Welcome, $userName ($role)")
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Home" }) {
-                        Text("Home")
-                    }
-                    Button(onClick = { page = "Profile" }) {
-                        Text("Profile")
-                    }
+                    Button(onClick = { page = "Home" }) { Text("Home") }
+                    Button(onClick = { page = "Profile" }) { Text("Profile") }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Orders" }) {
-                        Text("Orders")
-                    }
+                    Button(onClick = { page = "Orders" }) { Text("Orders") }
 
                     if (role == "Seller") {
                         Button(onClick = { page = "Seller" }) {
@@ -172,10 +166,8 @@ fun AwaistagApp() {
                 when (page) {
 
                     "Home" -> {
-                        Text(
-                            "Products",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
+
+                        Text("Products", style = MaterialTheme.typography.headlineSmall)
 
                         OutlinedTextField(
                             value = searchQuery,
@@ -184,53 +176,80 @@ fun AwaistagApp() {
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text(
-                            "Categories",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Text("Categories")
 
                         categories.forEach { category ->
                             Row {
                                 RadioButton(
                                     selected = selectedCategory == category,
-                                    onClick = {
-                                        selectedCategory = category
-                                    }
+                                    onClick = { selectedCategory = category }
                                 )
-                                Text(
-                                    category,
-                                    modifier = Modifier.padding(top = 12.dp)
-                                )
+                                Text(category, modifier = Modifier.padding(top = 12.dp))
                             }
                         }
 
                         Text("Available Products: ${filteredProducts.size}")
 
-                        if (filteredProducts.isEmpty()) {
-                            Text("No products found.")
-                        }
-
                         filteredProducts.forEach { product ->
+
+                            val productReviews = reviews.filter {
+                                it.productId == product.id
+                            }
+
+                            val averageRating = if (productReviews.isNotEmpty()) {
+                                productReviews.map { it.rating }.average()
+                            } else {
+                                0.0
+                            }
+
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
+
                                     Text(
                                         product.name,
                                         style = MaterialTheme.typography.titleMedium
                                     )
+
                                     Text("Category: ${product.category}")
                                     Text("Seller: ${product.seller}")
                                     Text("Price: Rs. ${product.price}")
+
+                                    Text(
+                                        if (productReviews.isEmpty()) {
+                                            "No ratings yet"
+                                        } else {
+                                            "Rating: %.1f / 5 (%d reviews)".format(
+                                                averageRating,
+                                                productReviews.size
+                                            )
+                                        }
+                                    )
 
                                     Button(onClick = {
                                         cart.add(product)
                                     }) {
                                         Text("Add to Cart")
                                     }
+
+                                    Button(onClick = {
+                                        reviewProductId = product.id
+                                        reviewRating = 5
+                                        reviewComment = ""
+                                        page = "Review"
+                                    }) {
+                                        Text("Write Review")
+                                    }
+
+                                    productReviews.forEach { review ->
+                                        Divider()
+                                        Text("${review.customer}: ${"⭐".repeat(review.rating)}")
+                                        Text(review.comment)
+                                    }
                                 }
                             }
                         }
 
-                        HorizontalDivider()
+                        Divider()
 
                         Text("Cart: ${cart.size} items")
                         Text("Total: Rs. ${cart.sumOf { it.price }}")
@@ -251,12 +270,73 @@ fun AwaistagApp() {
                         }
                     }
 
-                    "Seller" -> {
+                    "Review" -> {
+
                         Text(
-                            "Seller Panel",
+                            "Product Review",
                             style = MaterialTheme.typography.headlineSmall
                         )
-                        Text("Apne products add aur manage karein.")
+
+                        val product = products.find {
+                            it.id == reviewProductId
+                        }
+
+                        Text("Product: ${product?.name ?: "Product"}")
+
+                        Text("Select Rating")
+
+                        Row {
+                            (1..5).forEach { star ->
+                                TextButton(
+                                    onClick = { reviewRating = star }
+                                ) {
+                                    Text(
+                                        if (star <= reviewRating) "⭐" else "☆"
+                                    )
+                                }
+                            }
+                        }
+
+                        Text("Your rating: $reviewRating / 5")
+
+                        OutlinedTextField(
+                            value = reviewComment,
+                            onValueChange = { reviewComment = it },
+                            label = { Text("Write your review") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3
+                        )
+
+                        Button(
+                            onClick = {
+                                if (
+                                    product != null &&
+                                    reviewComment.isNotBlank()
+                                ) {
+                                    reviews.add(
+                                        ProductReview(
+                                            reviewProductId,
+                                            userName,
+                                            reviewRating,
+                                            reviewComment.trim()
+                                        )
+                                    )
+                                    page = "Home"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Submit Review")
+                        }
+
+                        OutlinedButton(onClick = { page = "Home" }) {
+                            Text("Cancel")
+                        }
+                    }
+
+                    "Seller" -> {
+
+                        Text("Seller Panel")
 
                         OutlinedTextField(
                             value = newProductName,
@@ -282,6 +362,7 @@ fun AwaistagApp() {
                         Button(
                             onClick = {
                                 val price = newProductPrice.toIntOrNull()
+
                                 if (
                                     newProductName.isNotBlank() &&
                                     newProductCategory.isNotBlank() &&
@@ -296,6 +377,7 @@ fun AwaistagApp() {
                                             userName
                                         )
                                     )
+
                                     newProductName = ""
                                     newProductPrice = ""
                                     newProductCategory = ""
@@ -306,17 +388,11 @@ fun AwaistagApp() {
                             Text("Add Product")
                         }
 
-                        Text(
-                            "My Products",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
                         products.filter { it.seller == userName }.forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(product.name)
                                     Text("Rs. ${product.price}")
-                                    Text(product.category)
 
                                     Button(onClick = {
                                         products.remove(product)
@@ -329,10 +405,8 @@ fun AwaistagApp() {
                     }
 
                     "Orders" -> {
-                        Text(
-                            "Order History",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
+
+                        Text("Order History")
 
                         if (orders.isEmpty()) {
                             Text("Abhi koi order nahi hai.")
@@ -350,10 +424,8 @@ fun AwaistagApp() {
                     }
 
                     "Profile" -> {
-                        Text(
-                            "My Profile",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
+
+                        Text("My Profile")
 
                         OutlinedTextField(
                             value = userName,
@@ -376,7 +448,7 @@ fun AwaistagApp() {
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text("Your details are stored only during this demo session.")
+                        Text("Details are stored only during this demo session.")
 
                         Button(onClick = { page = "Home" }) {
                             Text("Save Profile")
@@ -384,27 +456,11 @@ fun AwaistagApp() {
                     }
 
                     "Admin" -> {
-                        Text(
-                            "Admin Dashboard",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
 
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Total Products: ${products.size}")
-                                Text("Total Demo Orders: ${orders.size}")
-                                Text(
-                                    "Total Sellers: ${
-                                        products.map { it.seller }.distinct().size
-                                    }"
-                                )
-                            }
-                        }
+                        Text("Admin Dashboard")
 
-                        Text(
-                            "Product Management",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        Text("Total Products: ${products.size}")
+                        Text("Total Demo Orders: ${orders.size}")
 
                         products.toList().forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
@@ -422,7 +478,7 @@ fun AwaistagApp() {
                             }
                         }
 
-                        Text("Admin demo screen hai. Real admin security backend se lagani hogi.")
+                        Text("Admin demo hai; real admin security backend se lagani hogi.")
                     }
                 }
 
