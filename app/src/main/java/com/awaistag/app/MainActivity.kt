@@ -17,7 +17,8 @@ data class Product(
     val name: String,
     val price: Int,
     val category: String,
-    val seller: String
+    val seller: String,
+    val stock: Int = 10
 )
 
 data class ProductReview(
@@ -44,9 +45,9 @@ fun AwaistagApp() {
 
     val products = remember {
         mutableStateListOf(
-            Product(1, "Smart Watch", 2500, "Electronics", "Awaistag Store"),
-            Product(2, "Shoes", 3500, "Fashion", "Awaistag Store"),
-            Product(3, "Headphones", 1800, "Electronics", "Awaistag Store")
+            Product(1, "Smart Watch", 2500, "Electronics", "Awaistag Store", 15),
+            Product(2, "Shoes", 3500, "Fashion", "Awaistag Store", 20),
+            Product(3, "Headphones", 1800, "Electronics", "Awaistag Store", 12)
         )
     }
 
@@ -64,6 +65,7 @@ fun AwaistagApp() {
     var newProductName by remember { mutableStateOf("") }
     var newProductPrice by remember { mutableStateOf("") }
     var newProductCategory by remember { mutableStateOf("") }
+    var newProductStock by remember { mutableStateOf("10") }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -98,7 +100,10 @@ fun AwaistagApp() {
 
             if (!loggedIn) {
 
-                Text("Welcome to Awaistag", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Welcome to Awaistag",
+                    style = MaterialTheme.typography.headlineSmall
+                )
 
                 OutlinedTextField(
                     value = userName,
@@ -143,12 +148,18 @@ fun AwaistagApp() {
                 Text("Welcome, $userName ($role)")
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Home" }) { Text("Home") }
-                    Button(onClick = { page = "Profile" }) { Text("Profile") }
+                    Button(onClick = { page = "Home" }) {
+                        Text("Home")
+                    }
+                    Button(onClick = { page = "Profile" }) {
+                        Text("Profile")
+                    }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = { page = "Orders" }) { Text("Orders") }
+                    Button(onClick = { page = "Orders" }) {
+                        Text("Orders")
+                    }
 
                     if (role == "Seller") {
                         Button(onClick = { page = "Seller" }) {
@@ -167,7 +178,10 @@ fun AwaistagApp() {
 
                     "Home" -> {
 
-                        Text("Products", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Products",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         OutlinedTextField(
                             value = searchQuery,
@@ -202,6 +216,10 @@ fun AwaistagApp() {
                                 0.0
                             }
 
+                            val cartQuantity = cart.count {
+                                it.id == product.id
+                            }
+
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
 
@@ -215,6 +233,14 @@ fun AwaistagApp() {
                                     Text("Price: Rs. ${product.price}")
 
                                     Text(
+                                        if (product.stock > 0) {
+                                            "Stock Available: ${product.stock}"
+                                        } else {
+                                            "Out of Stock"
+                                        }
+                                    )
+
+                                    Text(
                                         if (productReviews.isEmpty()) {
                                             "No ratings yet"
                                         } else {
@@ -225,10 +251,21 @@ fun AwaistagApp() {
                                         }
                                     )
 
-                                    Button(onClick = {
-                                        cart.add(product)
-                                    }) {
-                                        Text("Add to Cart")
+                                    Button(
+                                        enabled = product.stock > cartQuantity,
+                                        onClick = {
+                                            if (product.stock > cartQuantity) {
+                                                cart.add(product)
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            if (product.stock <= cartQuantity) {
+                                                "Stock Limit Reached"
+                                            } else {
+                                                "Add to Cart"
+                                            }
+                                        )
                                     }
 
                                     Button(onClick = {
@@ -242,7 +279,11 @@ fun AwaistagApp() {
 
                                     productReviews.forEach { review ->
                                         Divider()
-                                        Text("${review.customer}: ${"⭐".repeat(review.rating)}")
+                                        Text(
+                                            "${review.customer}: ${
+                                                "⭐".repeat(review.rating)
+                                            }"
+                                        )
                                         Text(review.comment)
                                     }
                                 }
@@ -257,13 +298,50 @@ fun AwaistagApp() {
                         Button(
                             onClick = {
                                 if (cart.isNotEmpty()) {
-                                    orders.add(
-                                        "Order of ${cart.size} items - Rs. ${cart.sumOf { it.price }}"
-                                    )
-                                    cart.clear()
-                                    page = "Orders"
+                                    val quantities = cart
+                                        .groupingBy { it.id }
+                                        .eachCount()
+
+                                    var stockAvailable = true
+
+                                    quantities.forEach { (id, quantity) ->
+                                        val current = products.find {
+                                            it.id == id
+                                        }
+
+                                        if (current == null ||
+                                            current.stock < quantity
+                                        ) {
+                                            stockAvailable = false
+                                        }
+                                    }
+
+                                    if (stockAvailable) {
+                                        quantities.forEach { (id, quantity) ->
+                                            val index = products.indexOfFirst {
+                                                it.id == id
+                                            }
+
+                                            if (index >= 0) {
+                                                val current = products[index]
+                                                products[index] = current.copy(
+                                                    stock = current.stock - quantity
+                                                )
+                                            }
+                                        }
+
+                                        orders.add(
+                                            "Order of ${cart.size} items - Rs. ${
+                                                cart.sumOf { it.price }
+                                            }"
+                                        )
+
+                                        cart.clear()
+                                        page = "Orders"
+                                    }
                                 }
                             },
+                            enabled = cart.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Place Demo Order")
@@ -282,7 +360,6 @@ fun AwaistagApp() {
                         }
 
                         Text("Product: ${product?.name ?: "Product"}")
-
                         Text("Select Rating")
 
                         Row {
@@ -309,8 +386,7 @@ fun AwaistagApp() {
 
                         Button(
                             onClick = {
-                                if (
-                                    product != null &&
+                                if (product != null &&
                                     reviewComment.isNotBlank()
                                 ) {
                                     reviews.add(
@@ -336,7 +412,12 @@ fun AwaistagApp() {
 
                     "Seller" -> {
 
-                        Text("Seller Panel")
+                        Text(
+                            "Seller Panel",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+
+                        Text("Add New Product")
 
                         OutlinedTextField(
                             value = newProductName,
@@ -359,28 +440,39 @@ fun AwaistagApp() {
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        OutlinedTextField(
+                            value = newProductStock,
+                            onValueChange = { newProductStock = it },
+                            label = { Text("Available Stock") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         Button(
                             onClick = {
                                 val price = newProductPrice.toIntOrNull()
+                                val stock = newProductStock.toIntOrNull()
 
                                 if (
                                     newProductName.isNotBlank() &&
                                     newProductCategory.isNotBlank() &&
-                                    price != null && price > 0
+                                    price != null && price > 0 &&
+                                    stock != null && stock >= 0
                                 ) {
                                     products.add(
                                         Product(
                                             (products.maxOfOrNull { it.id } ?: 0) + 1,
-                                            newProductName,
+                                            newProductName.trim(),
                                             price,
-                                            newProductCategory,
-                                            userName
+                                            newProductCategory.trim(),
+                                            userName,
+                                            stock
                                         )
                                     )
 
                                     newProductName = ""
                                     newProductPrice = ""
                                     newProductCategory = ""
+                                    newProductStock = "10"
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -388,14 +480,67 @@ fun AwaistagApp() {
                             Text("Add Product")
                         }
 
-                        products.filter { it.seller == userName }.forEach { product ->
+                        Divider()
+
+                        Text("Manage Your Products")
+
+                        products.filter {
+                            it.seller == userName
+                        }.forEach { product ->
+
+                            var stockInput by remember(product.id) {
+                                mutableStateOf(product.stock.toString())
+                            }
+
                             Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(product.name)
-                                    Text("Rs. ${product.price}")
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        product.name,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                    Text("Price: Rs. ${product.price}")
+                                    Text("Current Stock: ${product.stock}")
+
+                                    OutlinedTextField(
+                                        value = stockInput,
+                                        onValueChange = { stockInput = it },
+                                        label = { Text("Update Stock") },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+
+                                    Button(
+                                        onClick = {
+                                            val newStock = stockInput.toIntOrNull()
+
+                                            if (newStock != null && newStock >= 0) {
+                                                val index = products.indexOfFirst {
+                                                    it.id == product.id
+                                                }
+
+                                                if (index >= 0) {
+                                                    products[index] =
+                                                        products[index].copy(
+                                                            stock = newStock
+                                                        )
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Update Stock")
+                                    }
 
                                     Button(onClick = {
-                                        products.remove(product)
+                                        products.removeAll {
+                                            it.id == product.id
+                                        }
+                                        cart.removeAll {
+                                            it.id == product.id
+                                        }
                                     }) {
                                         Text("Delete Product")
                                     }
@@ -406,7 +551,10 @@ fun AwaistagApp() {
 
                     "Orders" -> {
 
-                        Text("Order History")
+                        Text(
+                            "Order History",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         if (orders.isEmpty()) {
                             Text("Abhi koi order nahi hai.")
@@ -425,7 +573,10 @@ fun AwaistagApp() {
 
                     "Profile" -> {
 
-                        Text("My Profile")
+                        Text(
+                            "My Profile",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         OutlinedTextField(
                             value = userName,
@@ -457,10 +608,14 @@ fun AwaistagApp() {
 
                     "Admin" -> {
 
-                        Text("Admin Dashboard")
+                        Text(
+                            "Admin Dashboard",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
 
                         Text("Total Products: ${products.size}")
                         Text("Total Demo Orders: ${orders.size}")
+                        Text("Total Stock: ${products.sumOf { it.stock }}")
 
                         products.toList().forEach { product ->
                             Card(modifier = Modifier.fillMaxWidth()) {
@@ -468,9 +623,15 @@ fun AwaistagApp() {
                                     Text(product.name)
                                     Text("Rs. ${product.price}")
                                     Text("Seller: ${product.seller}")
+                                    Text("Stock: ${product.stock}")
 
                                     Button(onClick = {
-                                        products.remove(product)
+                                        products.removeAll {
+                                            it.id == product.id
+                                        }
+                                        cart.removeAll {
+                                            it.id == product.id
+                                        }
                                     }) {
                                         Text("Remove Product")
                                     }
@@ -478,7 +639,9 @@ fun AwaistagApp() {
                             }
                         }
 
-                        Text("Admin demo hai; real admin security backend se lagani hogi.")
+                        Text(
+                            "Admin demo hai; real admin security backend se lagani hogi."
+                        )
                     }
                 }
 
