@@ -2,325 +2,43 @@
 package com.awaistag.app
 
 import android.os.Bundle
-import android.content.Context
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
+import java.util.UUID
+
+private val Orange = Color(0xFFFF6A00)
+private val Background = Color(0xFFF6F6F6)
 
 data class Product(
-    val id: Int,
+    val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val price: Int,
+    val price: Double,
     val category: String,
-    val seller: String,
+    val seller: String = "Awaistag Seller",
     val stock: Int = 10,
-    val imageUri: String? = null
+    val rating: Double = 4.5,
+    val description: String = "Quality product from Awaistag."
 )
 
-data class ProductReview(
-    val productId: Int,
-    val customer: String,
-    val rating: Int,
-    val comment: String
-)
-
-data class OrderItem(
-    val productId: Int,
+data class ShopOrder(
+    val id: String = UUID.randomUUID().toString().take(8),
     val productName: String,
-    val seller: String,
+    val price: Double,
     val quantity: Int,
-    val price: Int,
-    val status: String = "Pending"
+    var status: String = "Order Placed"
 )
-
-data class DemoOrder(
-    val id: Int,
-    val customer: String,
-    val address: String,
-    val items: List<OrderItem>,
-    val total: Int
-)
-
-data class AppNotification(
-    val id: Int,
-    val message: String,
-    val time: String
-)
-
-data class SavedData(
-    val products: List<Product>,
-    val reviews: List<ProductReview>,
-    val orders: List<DemoOrder>,
-    val cartIds: List<Int>,
-    val wishlistIds: List<Int>,
-    val notifications: List<AppNotification>,
-    val name: String,
-    val email: String,
-    val address: String,
-    val role: String
-)
-
-fun loadSavedData(context: Context): SavedData {
-    val prefs = context.getSharedPreferences(
-        "awaistag_data",
-        Context.MODE_PRIVATE
-    )
-
-    val defaultProducts = listOf(
-        Product(1, "Smart Watch", 2500, "Electronics", "Awaistag Store", 15),
-        Product(2, "Shoes", 3500, "Fashion", "Awaistag Store", 20),
-        Product(3, "Headphones", 1800, "Electronics", "Awaistag Store", 12)
-    )
-
-    return try {
-        val productArray = JSONArray(
-            prefs.getString("products", "[]")
-        )
-        val products = mutableListOf<Product>()
-
-        if (productArray.length() == 0) {
-            products.addAll(defaultProducts)
-        } else {
-            for (i in 0 until productArray.length()) {
-                val o = productArray.getJSONObject(i)
-                products.add(
-                    Product(
-                        o.getInt("id"),
-                        o.getString("name"),
-                        o.getInt("price"),
-                        o.getString("category"),
-                        o.getString("seller"),
-                        o.optInt("stock", 10),
-                        o.optString("image", "").ifBlank { null }
-                    )
-                )
-            }
-        }
-
-        val reviewArray = JSONArray(
-            prefs.getString("reviews", "[]")
-        )
-        val reviews = mutableListOf<ProductReview>()
-
-        for (i in 0 until reviewArray.length()) {
-            val o = reviewArray.getJSONObject(i)
-            reviews.add(
-                ProductReview(
-                    o.getInt("productId"),
-                    o.getString("customer"),
-                    o.getInt("rating"),
-                    o.getString("comment")
-                )
-            )
-        }
-
-        val orderArray = JSONArray(
-            prefs.getString("orders", "[]")
-        )
-        val orders = mutableListOf<DemoOrder>()
-
-        for (i in 0 until orderArray.length()) {
-            val o = orderArray.getJSONObject(i)
-            val itemArray = o.getJSONArray("items")
-            val items = mutableListOf<OrderItem>()
-
-            for (j in 0 until itemArray.length()) {
-                val item = itemArray.getJSONObject(j)
-                items.add(
-                    OrderItem(
-                        item.getInt("productId"),
-                        item.getString("productName"),
-                        item.getString("seller"),
-                        item.getInt("quantity"),
-                        item.getInt("price"),
-                        item.optString("status", "Pending")
-                    )
-                )
-            }
-
-            orders.add(
-                DemoOrder(
-                    o.getInt("id"),
-                    o.getString("customer"),
-                    o.getString("address"),
-                    items,
-                    o.getInt("total")
-                )
-            )
-        }
-
-        fun readIds(key: String): List<Int> {
-            val array = JSONArray(prefs.getString(key, "[]"))
-            return (0 until array.length()).map {
-                array.getInt(it)
-            }
-        }
-
-        val notificationArray = JSONArray(
-            prefs.getString("notifications", "[]")
-        )
-        val notifications = mutableListOf<AppNotification>()
-
-        for (i in 0 until notificationArray.length()) {
-            val o = notificationArray.getJSONObject(i)
-            notifications.add(
-                AppNotification(
-                    o.getInt("id"),
-                    o.getString("message"),
-                    o.getString("time")
-                )
-            )
-        }
-
-        SavedData(
-            products,
-            reviews,
-            orders,
-            readIds("cart"),
-            readIds("wishlist"),
-            notifications,
-            prefs.getString("name", "Customer") ?: "Customer",
-            prefs.getString("email", "") ?: "",
-            prefs.getString("address", "") ?: "",
-            prefs.getString("role", "Customer") ?: "Customer"
-        )
-    } catch (e: Exception) {
-        SavedData(
-            defaultProducts,
-            emptyList(),
-            emptyList(),
-            emptyList(),
-            emptyList(),
-            emptyList(),
-            "Customer",
-            "",
-            "",
-            "Customer"
-        )
-    }
-}
-
-fun saveData(
-    context: Context,
-    products: List<Product>,
-    reviews: List<ProductReview>,
-    orders: List<DemoOrder>,
-    cart: List<Product>,
-    wishlist: List<Int>,
-    notifications: List<AppNotification>,
-    name: String,
-    email: String,
-    address: String,
-    role: String
-) {
-    val productArray = JSONArray()
-    products.forEach {
-        productArray.put(
-            JSONObject().apply {
-                put("id", it.id)
-                put("name", it.name)
-                put("price", it.price)
-                put("category", it.category)
-                put("seller", it.seller)
-                put("stock", it.stock)
-                put("image", it.imageUri ?: "")
-            }
-        )
-    }
-
-    val reviewArray = JSONArray()
-    reviews.forEach {
-        reviewArray.put(
-            JSONObject().apply {
-                put("productId", it.productId)
-                put("customer", it.customer)
-                put("rating", it.rating)
-                put("comment", it.comment)
-            }
-        )
-    }
-
-    val orderArray = JSONArray()
-    orders.forEach { order ->
-        val itemArray = JSONArray()
-        order.items.forEach {
-            itemArray.put(
-                JSONObject().apply {
-                    put("productId", it.productId)
-                    put("productName", it.productName)
-                    put("seller", it.seller)
-                    put("quantity", it.quantity)
-                    put("price", it.price)
-                    put("status", it.status)
-                }
-            )
-        }
-
-        orderArray.put(
-            JSONObject().apply {
-                put("id", order.id)
-                put("customer", order.customer)
-                put("address", order.address)
-                put("total", order.total)
-                put("items", itemArray)
-            }
-        )
-    }
-
-    fun idsToJson(ids: List<Int>): JSONArray {
-        val array = JSONArray()
-        ids.forEach { array.put(it) }
-        return array
-    }
-
-    val notificationArray = JSONArray()
-    notifications.forEach {
-        notificationArray.put(
-            JSONObject().apply {
-                put("id", it.id)
-                put("message", it.message)
-                put("time", it.time)
-            }
-        )
-    }
-
-    context.getSharedPreferences(
-        "awaistag_data",
-        Context.MODE_PRIVATE
-    ).edit().apply {
-        putString("products", productArray.toString())
-        putString("reviews", reviewArray.toString())
-        putString("orders", orderArray.toString())
-        putString("cart", idsToJson(cart.map { it.id }).toString())
-        putString("wishlist", idsToJson(wishlist).toString())
-        putString("notifications", notificationArray.toString())
-        putString("name", name)
-        putString("email", email)
-        putString("address", address)
-        putString("role", role)
-        apply()
-    }
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -333,1122 +51,948 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-fun ProductPhoto(imageUri: String?) {
-    val context = LocalContext.current
-    var bitmap by remember(imageUri) {
-        mutableStateOf<android.graphics.Bitmap?>(null)
-    }
-
-    LaunchedEffect(imageUri) {
-        bitmap = if (imageUri.isNullOrBlank()) {
-            null
-        } else {
-            withContext(Dispatchers.IO) {
-                try {
-                    context.contentResolver.openInputStream(
-                        Uri.parse(imageUri)
-                    )?.use {
-                        BitmapFactory.decodeStream(it)
-                    }
-                } catch (e: Exception) {
-                    null
-                }
-            }
-        }
-    }
-
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap!!.asImageBitmap(),
-            contentDescription = "Product Image",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(75.dp)
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Product Image")
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AwaistagApp() {
-    val context = LocalContext.current
-    val saved = remember { loadSavedData(context) }
-
     val products = remember {
-        mutableStateListOf<Product>().apply {
-            addAll(saved.products)
-        }
-    }
-    val reviews = remember {
-        mutableStateListOf<ProductReview>().apply {
-            addAll(saved.reviews)
-        }
-    }
-    val orders = remember {
-        mutableStateListOf<DemoOrder>().apply {
-            addAll(saved.orders)
-        }
-    }
-    val wishlist = remember {
-        mutableStateListOf<Int>().apply {
-            addAll(saved.wishlistIds)
-        }
-    }
-    val notifications = remember {
-        mutableStateListOf<AppNotification>().apply {
-            addAll(saved.notifications)
-        }
-    }
-    val cart = remember {
-        mutableStateListOf<Product>().apply {
-            saved.cartIds.forEach { id ->
-                saved.products.find { it.id == id }?.let { add(it) }
-            }
-        }
+        mutableStateListOf(
+            Product(name = "Wireless Headphones", price = 2499.0, category = "Electronics"),
+            Product(name = "Smart Watch", price = 3999.0, category = "Electronics"),
+            Product(name = "Men Casual Shirt", price = 1499.0, category = "Fashion"),
+            Product(name = "Ladies Handbag", price = 2199.0, category = "Fashion"),
+            Product(name = "Skin Care Set", price = 1799.0, category = "Beauty"),
+            Product(name = "Room Decoration Light", price = 999.0, category = "Home"),
+            Product(name = "Sports Shoes", price = 2999.0, category = "Fashion"),
+            Product(name = "Bluetooth Speaker", price = 1899.0, category = "Electronics")
+        )
     }
 
-    var userName by remember { mutableStateOf(saved.name) }
-    var email by remember { mutableStateOf(saved.email) }
-    var address by remember { mutableStateOf(saved.address) }
-    var role by remember { mutableStateOf(saved.role) }
-    var loggedIn by remember { mutableStateOf(false) }
+    val cart = remember { mutableStateMapOf<String, Int>() }
+    val wishlist = remember { mutableStateListOf<String>() }
+    val orders = remember { mutableStateListOf<ShopOrder>() }
+    val reviews = remember { mutableStateListOf<String>() }
+    val messages = remember { mutableStateListOf<String>() }
+
     var page by remember { mutableStateOf("Home") }
+    var search by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("All") }
+    var role by remember { mutableStateOf("Customer") }
+    var customerName by remember { mutableStateOf("Customer") }
+    var address by remember { mutableStateOf("") }
 
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("All") }
+    var showAddProduct by remember { mutableStateOf(false) }
+    var showReview by remember { mutableStateOf(false) }
+    var selectedProduct by remember { mutableStateOf<Product?>(null) }
+    var newName by remember { mutableStateOf("") }
+    var newPrice by remember { mutableStateOf("") }
+    var newCategory by remember { mutableStateOf("Electronics") }
+    var newStock by remember { mutableStateOf("10") }
+    var reviewText by remember { mutableStateOf("") }
+    var messageText by remember { mutableStateOf("") }
+    var coupon by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
 
-    var newProductName by remember { mutableStateOf("") }
-    var newProductPrice by remember { mutableStateOf("") }
-    var newProductCategory by remember { mutableStateOf("") }
-    var newProductStock by remember { mutableStateOf("10") }
-    var selectedImageUri by remember { mutableStateOf<String?>(null) }
+    val categories = listOf(
+        "All", "Electronics", "Fashion", "Beauty", "Home", "Sports", "Other"
+    )
 
-    var reviewProductId by remember { mutableIntStateOf(-1) }
-    var reviewRating by remember { mutableIntStateOf(5) }
-    var reviewComment by remember { mutableStateOf("") }
+    val cartCount = cart.values.sum()
+    val cartTotal = products.sumOf { product ->
+        product.price * (cart[product.id] ?: 0)
+    }
 
-    val imagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Exception) {
-            }
-            selectedImageUri = uri.toString()
+    val visibleProducts = products.filter {
+        (category == "All" || it.category == category) &&
+        it.name.contains(search, ignoreCase = true)
+    }
+
+    fun addToCart(product: Product) {
+        if (product.stock > 0) {
+            cart[product.id] = (cart[product.id] ?: 0) + 1
+            notice = "${product.name} added to cart"
+        } else {
+            notice = "Product is out of stock"
         }
     }
 
-    fun saveAll() {
-        saveData(
-            context,
-            products.toList(),
-            reviews.toList(),
-            orders.toList(),
-            cart.toList(),
-            wishlist.toList(),
-            notifications.toList(),
-            userName,
-            email,
-            address,
-            role
-        )
-    }
+    fun placeOrder() {
+        if (cart.isEmpty()) {
+            notice = "Your cart is empty"
+            return
+        }
+        if (address.isBlank()) {
+            notice = "Please enter your delivery address in Profile"
+            page = "Profile"
+            return
+        }
 
-    fun notifyUser(message: String) {
-        notifications.add(
-            0,
-            AppNotification(
-                (notifications.maxOfOrNull { it.id } ?: 0) + 1,
-                message,
-                "Just now"
-            )
-        )
-        saveAll()
-    }
-
-    LaunchedEffect(
-        products.toList(),
-        reviews.toList(),
-        orders.toList(),
-        cart.map { it.id },
-        wishlist.toList(),
-        notifications.toList(),
-        userName,
-        email,
-        address,
-        role
-    ) {
-        saveAll()
-    }
-
-    val categories = listOf("All") + products.map {
-        it.category
-    }.distinct()
-
-    val filteredProducts = products.filter {
-        it.name.contains(searchQuery, true) &&
-            (selectedCategory == "All" ||
-                it.category == selectedCategory)
-    }
-
-    val myOrders = orders.filter { it.customer == userName }
-    val myProducts = products.filter { it.seller == userName }
-    val mySellerOrders = orders.filter { order ->
-        order.items.any { it.seller == userName }
+        cart.forEach { (id, quantity) ->
+            val product = products.find { it.id == id }
+            if (product != null && product.stock >= quantity) {
+                orders.add(
+                    ShopOrder(
+                        productName = product.name,
+                        price = product.price,
+                        quantity = quantity
+                    )
+                )
+                val index = products.indexOfFirst { it.id == id }
+                if (index >= 0) {
+                    products[index] = product.copy(stock = product.stock - quantity)
+                }
+            }
+        }
+        cart.clear()
+        notice = "Demo order placed successfully"
+        page = "Orders"
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        "AWAISTAG",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Column {
+                        Text(
+                            "AWAISTAG",
+                            fontWeight = FontWeight.Black,
+                            color = Orange
+                        )
+                        Text("Your shopping destination", fontSize = 11.sp)
+                    }
                 },
                 actions = {
-                    if (loggedIn) {
-                        TextButton(
-                            onClick = { page = "Notifications" }
-                        ) {
-                            Text("Alerts ${notifications.size}")
-                        }
+                    TextButton(onClick = { page = "Cart" }) {
+                        Text("🛒 $cartCount", color = Orange)
                     }
-                }
+                    TextButton(onClick = { page = "Wishlist" }) {
+                        Text("♡", color = Orange, fontSize = 22.sp)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White
+                )
             )
         },
         bottomBar = {
-            if (loggedIn) {
-                NavigationBar {
+            NavigationBar(containerColor = Color.White) {
+                val tabs = listOf(
+                    "Home" to "⌂",
+                    "Categories" to "▦",
+                    "Wishlist" to "♡",
+                    "Orders" to "▤",
+                    "Profile" to "☺"
+                )
+                tabs.forEach { (name, symbol) ->
                     NavigationBarItem(
-                        selected = page == "Home",
-                        onClick = { page = "Home" },
-                        icon = { Text("⌂") },
-                        label = { Text("Home") }
-                    )
-                    NavigationBarItem(
-                        selected = page == "Wishlist",
-                        onClick = { page = "Wishlist" },
-                        icon = { Text("♥") },
-                        label = { Text("Wishlist") }
-                    )
-                    NavigationBarItem(
-                        selected = page == "Cart",
-                        onClick = { page = "Cart" },
-                        icon = { Text("🛒") },
-                        label = { Text("Cart") }
-                    )
-                    NavigationBarItem(
-                        selected = page == "Dashboard",
-                        onClick = { page = "Dashboard" },
-                        icon = { Text("▦") },
-                        label = { Text("Dashboard") }
+                        selected = page == name,
+                        onClick = { page = name },
+                        icon = { Text(symbol, fontSize = 19.sp) },
+                        label = { Text(name, fontSize = 10.sp) }
                     )
                 }
             }
-        }
+        },
+        snackbarHost = {
+            if (notice.isNotBlank()) {
+                Snackbar(
+                    action = {
+                        TextButton(onClick = { notice = "" }) {
+                            Text("OK")
+                        }
+                    }
+                ) {
+                    Text(notice)
+                }
+            }
+        },
+        containerColor = Background
     ) { padding ->
 
         Column(
-            modifier = Modifier
-                .padding(padding)
+            Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(padding)
         ) {
+            when (page) {
+                "Home" -> {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        placeholder = { Text("Search products, brands...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
 
-            if (!loggedIn) {
-                Text(
-                    "Welcome to Awaistag",
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text("Your Shopping Marketplace")
-
-                OutlinedTextField(
-                    value = userName,
-                    onValueChange = { userName = it },
-                    label = { Text("Your Name") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Email") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text("Account Type")
-                listOf("Customer", "Seller", "Admin").forEach {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = role == it,
-                            onClick = { role = it }
-                        )
-                        Text(it)
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        if (userName.isNotBlank()) {
-                            loggedIn = true
-                            page = "Dashboard"
-                            notifyUser("Welcome to Awaistag, $userName!")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Continue")
-                }
-
-                Text("Demo login only. Online account security is not connected.")
-
-            } else {
-
-                when (page) {
-
-                    "Dashboard" -> {
-                        Text(
-                            "$role Dashboard",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        if (role == "Customer") {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp)
-                            ) {
-                                Column(Modifier.padding(18.dp)) {
-                                    Text("Shopping Overview")
-                                    Text("My Orders: ${myOrders.size}")
-                                    Text("Wishlist: ${wishlist.size}")
-                                    Text("Cart Items: ${cart.size}")
-                                    Text(
-                                        "Total Spent: Rs. ${
-                                            myOrders.sumOf { it.total }
-                                        }"
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = { page = "Orders" },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("My Orders")
-                            }
-                            Button(
-                                onClick = { page = "Wishlist" },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("My Wishlist")
-                            }
-                        }
-
-                        if (role == "Seller") {
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(18.dp)) {
-                                    Text("Seller Overview")
-                                    Text("My Products: ${myProducts.size}")
-                                    Text("Available Stock: ${myProducts.sumOf { it.stock }}")
-                                    Text("My Orders: ${mySellerOrders.size}")
-                                    Text(
-                                        "Pending Orders: ${
-                                            mySellerOrders.sumOf { order ->
-                                                order.items.count {
-                                                    it.seller == userName &&
-                                                        it.status == "Pending"
-                                                }
-                                            }
-                                        }"
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = { page = "Seller" },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Manage Products")
-                            }
-                            Button(
-                                onClick = { page = "SellerOrders" },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Manage Orders")
-                            }
-                        }
-
-                        if (role == "Admin") {
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(18.dp)) {
-                                    Text("Admin Overview")
-                                    Text("Products: ${products.size}")
-                                    Text("Orders: ${orders.size}")
-                                    Text("Reviews: ${reviews.size}")
-                                    Text("Total Stock: ${products.sumOf { it.stock }}")
-                                }
-                            }
-                            Button(
-                                onClick = { page = "Admin" },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Open Admin Panel")
-                            }
-                        }
-
-                        Button(
-                            onClick = { page = "Profile" },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("My Profile")
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Orange
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text(
+                                "WELCOME TO AWAISTAG",
+                                color = Color.White,
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Discover products. Shop your way.",
+                                color = Color.White
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Special deals and new arrivals",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
-                    "Home" -> {
-                        Text(
-                            "Discover Products",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            label = { Text("Search products") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Text("Categories")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            categories.forEach { category ->
-                                FilterChip(
-                                    selected = selectedCategory == category,
-                                    onClick = { selectedCategory = category },
-                                    label = { Text(category) }
-                                )
-                            }
-                        }
-
-                        Text("Products: ${filteredProducts.size}")
-
-                        filteredProducts.forEach { product ->
-                            val productReviews = reviews.filter {
-                                it.productId == product.id
-                            }
-                            val isFavourite = wishlist.contains(product.id)
-                            val cartQuantity = cart.count {
-                                it.id == product.id
-                            }
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp)
-                            ) {
-                                Column(
-                                    Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    ProductPhoto(product.imageUri)
-                                    Text(
-                                        product.name,
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Text("Category: ${product.category}")
-                                    Text("Seller: ${product.seller}")
-                                    Text(
-                                        "Rs. ${product.price}",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text("Stock: ${product.stock}")
-
-                                    Text(
-                                        if (productReviews.isEmpty()) {
-                                            "No reviews yet"
-                                        } else {
-                                            "Rating: %.1f / 5".format(
-                                                productReviews.map {
-                                                    it.rating
-                                                }.average()
-                                            )
-                                        }
-                                    )
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            if (isFavourite) {
-                                                wishlist.remove(product.id)
-                                                notifyUser(
-                                                    "${product.name} removed from wishlist."
-                                                )
-                                            } else {
-                                                wishlist.add(product.id)
-                                                notifyUser(
-                                                    "${product.name} added to wishlist."
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            if (isFavourite) {
-                                                "♥ Saved to Wishlist"
-                                            } else {
-                                                "♡ Add to Wishlist"
-                                            }
-                                        )
-                                    }
-
-                                    Button(
-                                        enabled = product.stock > cartQuantity,
-                                        onClick = {
-                                            if (product.stock > cartQuantity) {
-                                                cart.add(product)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Add to Cart")
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            reviewProductId = product.id
-                                            reviewRating = 5
-                                            reviewComment = ""
-                                            page = "Review"
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Write Review")
-                                    }
-
-                                    productReviews.forEach {
-                                        HorizontalDivider()
-                                        Text(
-                                            "${it.customer}: ${"⭐".repeat(it.rating)}"
-                                        )
-                                        Text(it.comment)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    "Wishlist" -> {
-                        Text(
-                            "My Wishlist",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        val savedProducts = products.filter {
-                            wishlist.contains(it.id)
-                        }
-
-                        if (savedProducts.isEmpty()) {
-                            Text("Your wishlist is empty.")
-                        }
-
-                        savedProducts.forEach { product ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    ProductPhoto(product.imageUri)
-                                    Text(product.name)
-                                    Text("Rs. ${product.price}")
-                                    Text("Stock: ${product.stock}")
-
-                                    Button(
-                                        onClick = {
-                                            if (product.stock > cart.count {
-                                                    it.id == product.id
-                                                }
-                                            ) {
-                                                cart.add(product)
-                                            }
-                                        },
-                                        enabled = product.stock > 0,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Add to Cart")
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            wishlist.remove(product.id)
-                                            notifyUser(
-                                                "${product.name} removed from wishlist."
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Remove from Wishlist")
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    "Cart" -> {
-                        Text(
-                            "My Cart",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        if (cart.isEmpty()) {
-                            Text("Your cart is empty.")
-                        }
-
-                        cart.toList().forEach { item ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(item.name)
-                                    Text("Rs. ${item.price}")
-                                    OutlinedButton(
-                                        onClick = {
-                                            cart.remove(item)
-                                        }
-                                    ) {
-                                        Text("Remove")
-                                    }
-                                }
-                            }
-                        }
-
-                        val total = cart.sumOf { it.price }
-                        Text(
-                            "Total: Rs. $total",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
-                        Button(
-                            onClick = {
-                                if (cart.isNotEmpty()) {
-                                    val quantities = cart.groupingBy {
-                                        it.id
-                                    }.eachCount()
-
-                                    val available = quantities.all {
-                                            (id, quantity) ->
-                                        products.find { it.id == id }
-                                            ?.stock?.let { it >= quantity } == true
-                                    }
-
-                                    if (available) {
-                                        val items = quantities.mapNotNull {
-                                                (id, quantity) ->
-                                            products.find { it.id == id }?.let {
-                                                OrderItem(
-                                                    it.id,
-                                                    it.name,
-                                                    it.seller,
-                                                    quantity,
-                                                    it.price
-                                                )
-                                            }
-                                        }
-
-                                        quantities.forEach { (id, quantity) ->
-                                            val index = products.indexOfFirst {
-                                                it.id == id
-                                            }
-                                            if (index >= 0) {
-                                                products[index] =
-                                                    products[index].copy(
-                                                        stock = products[index].stock - quantity
-                                                    )
-                                            }
-                                        }
-
-                                        val orderId =
-                                            (orders.maxOfOrNull { it.id } ?: 0) + 1
-
-                                        orders.add(
-                                            DemoOrder(
-                                                orderId,
-                                                userName,
-                                                address,
-                                                items,
-                                                total
-                                            )
-                                        )
-
-                                        cart.clear()
-                                        notifyUser("Order #$orderId placed successfully.")
-                                        page = "Orders"
-                                    } else {
-                                        notifyUser(
-                                            "Order could not be placed. Stock unavailable."
-                                        )
-                                    }
-                                }
-                            },
-                            enabled = cart.isNotEmpty(),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Place Order")
-                        }
-                    }
-
-                    "Review" -> {
-                        Text(
-                            "Write Product Review",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        val product = products.find {
-                            it.id == reviewProductId
-                        }
-                        Text("Product: ${product?.name ?: ""}")
-
-                        Text("Your Rating")
-                        Row {
-                            (1..5).forEach { star ->
-                                TextButton(
-                                    onClick = { reviewRating = star }
-                                ) {
-                                    Text(
-                                        if (star <= reviewRating) "⭐" else "☆"
-                                    )
-                                }
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = reviewComment,
-                            onValueChange = { reviewComment = it },
-                            label = { Text("Your Review") },
-                            minLines = 3,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Button(
-                            onClick = {
-                                if (product != null &&
-                                    reviewComment.isNotBlank()
-                                ) {
-                                    reviews.add(
-                                        ProductReview(
-                                            reviewProductId,
-                                            userName,
-                                            reviewRating,
-                                            reviewComment.trim()
-                                        )
-                                    )
-                                    notifyUser("Your review was saved.")
+                    SectionTitle("Shop by Category")
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(categories.filter { it != "All" }) { item ->
+                            FilterChip(
+                                selected = category == item,
+                                onClick = {
+                                    category = item
                                     page = "Home"
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Submit Review")
+                                },
+                                label = { Text(item) }
+                            )
                         }
                     }
 
-                    "Orders" -> {
-                        Text(
-                            "My Orders",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
+                    SectionTitle("Recommended Products")
 
-                        if (myOrders.isEmpty()) {
-                            Text("No orders yet.")
+                    ProductGrid(
+                        products = visibleProducts,
+                        wishlist = wishlist,
+                        onProduct = { selectedProduct = it },
+                        onCart = { addToCart(it) },
+                        onWishlist = {
+                            if (wishlist.contains(it.id)) wishlist.remove(it.id)
+                            else wishlist.add(it.id)
                         }
+                    )
+                }
 
-                        myOrders.forEach { order ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text("Order #${order.id}")
-                                    Text("Total: Rs. ${order.total}")
-                                    Text("Address: ${order.address}")
-                                    order.items.forEach {
-                                        HorizontalDivider()
-                                        Text("${it.productName} x ${it.quantity}")
-                                        Text("Seller: ${it.seller}")
-                                        Text("Status: ${it.status}")
+                "Categories" -> {
+                    SectionTitle("All Categories")
+                    categories.filter { it != "All" }.forEach { item ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .clickable {
+                                    category = item
+                                    page = "Home"
+                                },
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White
+                            )
+                        ) {
+                            Row(
+                                Modifier.padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("▦  ", color = Orange)
+                                Text(
+                                    item,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("›", color = Orange, fontSize = 22.sp)
+                            }
+                        }
+                    }
+                }
+
+                "Wishlist" -> {
+                    SectionTitle("My Wishlist")
+                    val saved = products.filter { wishlist.contains(it.id) }
+                    if (saved.isEmpty()) EmptyMessage("Your wishlist is empty")
+                    else {
+                        ProductGrid(
+                            products = saved,
+                            wishlist = wishlist,
+                            onProduct = { selectedProduct = it },
+                            onCart = { addToCart(it) },
+                            onWishlist = { wishlist.remove(it.id) }
+                        )
+                    }
+                }
+
+                "Cart" -> {
+                    SectionTitle("Shopping Cart")
+                    if (cart.isEmpty()) {
+                        EmptyMessage("Your cart is empty")
+                    } else {
+                        LazyColumn(Modifier.weight(1f)) {
+                            items(cart.keys.toList()) { id ->
+                                val product = products.find { it.id == id }
+                                if (product != null) {
+                                    Card(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = Color.White
+                                        )
+                                    ) {
+                                        Column(Modifier.padding(14.dp)) {
+                                            Text(product.name, fontWeight = FontWeight.Bold)
+                                            Text("Rs. ${product.price}")
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text("Quantity: ${cart[id] ?: 0}")
+                                                Spacer(Modifier.weight(1f))
+                                                TextButton(onClick = {
+                                                    val count = cart[id] ?: 0
+                                                    if (count <= 1) cart.remove(id)
+                                                    else cart[id] = count - 1
+                                                }) { Text("−") }
+                                                TextButton(onClick = {
+                                                    addToCart(product)
+                                                }) { Text("+") }
+                                                TextButton(onClick = {
+                                                    cart.remove(id)
+                                                }) { Text("Remove", color = Color.Red) }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-
-                    "Notifications" -> {
-                        Text(
-                            "Notifications",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        Button(
-                            onClick = {
-                                notifications.clear()
-                                saveAll()
-                            },
-                            enabled = notifications.isNotEmpty()
+                        Card(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White
+                            )
                         ) {
-                            Text("Clear All")
-                        }
-
-                        if (notifications.isEmpty()) {
-                            Text("No notifications.")
-                        }
-
-                        notifications.forEach {
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(it.message)
-                                    Text(
-                                        it.time,
-                                        style = MaterialTheme.typography.bodySmall
+                            Column(Modifier.padding(16.dp)) {
+                                Text("Subtotal: Rs. ${"%.2f".format(cartTotal)}")
+                                Text("Delivery charges: Calculated by seller")
+                                Text(
+                                    "Total: Rs. ${"%.2f".format(cartTotal)}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 20.sp
+                                )
+                                Button(
+                                    onClick = { page = "Checkout" },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Orange
                                     )
-                                }
-                            }
-                        }
-                    }
-
-                    "Profile" -> {
-                        Text(
-                            "My Profile",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        OutlinedTextField(
-                            value = userName,
-                            onValueChange = { userName = it },
-                            label = { Text("Name") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = email,
-                            onValueChange = { email = it },
-                            label = { Text("Email") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = address,
-                            onValueChange = { address = it },
-                            label = { Text("Delivery Address") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Button(
-                            onClick = {
-                                saveAll()
-                                notifyUser("Profile saved.")
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Save Profile")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                saveAll()
-                                loggedIn = false
-                                page = "Home"
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Logout")
-                        }
-                    }
-
-                    "Seller" -> {
-                        Text(
-                            "Seller Panel",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
-                        OutlinedTextField(
-                            value = newProductName,
-                            onValueChange = { newProductName = it },
-                            label = { Text("Product Name") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = newProductPrice,
-                            onValueChange = { newProductPrice = it },
-                            label = { Text("Price") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = newProductCategory,
-                            onValueChange = { newProductCategory = it },
-                            label = { Text("Category") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = newProductStock,
-                            onValueChange = { newProductStock = it },
-                            label = { Text("Stock") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Button(
-                            onClick = { imagePicker.launch(arrayOf("image/*")) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Choose Product Image")
-                        }
-
-                        if (selectedImageUri != null) {
-                            ProductPhoto(selectedImageUri)
-                        }
-
-                        Button(
-                            onClick = {
-                                val price = newProductPrice.toIntOrNull()
-                                val stock = newProductStock.toIntOrNull()
-
-                                if (newProductName.isNotBlank() &&
-                                    newProductCategory.isNotBlank() &&
-                                    price != null && price > 0 &&
-                                    stock != null && stock >= 0
                                 ) {
-                                    val id =
-                                        (products.maxOfOrNull { it.id } ?: 0) + 1
+                                    Text("Proceed to Checkout")
+                                }
+                            }
+                        }
+                    }
+                }
 
-                                    products.add(
-                                        Product(
-                                            id,
-                                            newProductName.trim(),
-                                            price,
-                                            newProductCategory.trim(),
-                                            userName,
-                                            stock,
-                                            selectedImageUri
+                "Checkout" -> {
+                    SectionTitle("Checkout")
+                    Card(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Delivery Address", fontWeight = FontWeight.Bold)
+                            OutlinedTextField(
+                                value = address,
+                                onValueChange = { address = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Enter your full address") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text("Order Summary", fontWeight = FontWeight.Bold)
+                            Text("Items: $cartCount")
+                            Text("Total: Rs. ${"%.2f".format(cartTotal)}")
+                            Spacer(Modifier.height(12.dp))
+                            Text("Payment method: Add your payment method here")
+                            Text(
+                                "Payment integration is not connected in this demo.",
+                                color = Color.Gray,
+                                fontSize = 12.sp
+                            )
+                            Button(
+                                onClick = { placeOrder() },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Orange
+                                )
+                            ) {
+                                Text("Place Demo Order")
+                            }
+                        }
+                    }
+                }
+
+                "Orders" -> {
+                    SectionTitle("My Orders")
+                    if (orders.isEmpty()) {
+                        EmptyMessage("You have no orders yet")
+                    } else {
+                        LazyColumn {
+                            items(orders.reversed()) { order ->
+                                Card(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color.White
+                                    )
+                                ) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Text("Order #${order.id}", color = Orange)
+                                        Text(
+                                            order.productName,
+                                            fontWeight = FontWeight.Bold
                                         )
-                                    )
+                                        Text("Quantity: ${order.quantity}")
+                                        Text("Total: Rs. ${order.price * order.quantity}")
+                                        Text(
+                                            "Status: ${order.status}",
+                                            color = Color(0xFF16834A)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
-                                    notifyUser(
-                                        "Product ${newProductName.trim()} added."
+                "Profile" -> {
+                    SectionTitle("My Account")
+                    Card(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Customer Profile", fontWeight = FontWeight.Bold)
+                            OutlinedTextField(
+                                value = customerName,
+                                onValueChange = { customerName = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Your name") }
+                            )
+                            OutlinedTextField(
+                                value = address,
+                                onValueChange = { address = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Delivery address") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text("Account type", fontWeight = FontWeight.Bold)
+                            listOf("Customer", "Seller", "Admin").forEach {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(
+                                        selected = role == it,
+                                        onClick = { role = it }
                                     )
+                                    Text(it)
+                                }
+                            }
+                            Text(
+                                "Demo role selection only. Real account verification is not connected.",
+                                fontSize = 11.sp,
+                                color = Color.Gray
+                            )
+                            Button(
+                                onClick = { notice = "Profile updated on this screen" },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Orange
+                                )
+                            ) {
+                                Text("Save Profile")
+                            }
+                        }
+                    }
 
-                                    newProductName = ""
-                                    newProductPrice = ""
-                                    newProductCategory = ""
-                                    newProductStock = "10"
-                                    selectedImageUri = null
+                    MenuCard("Seller Center") { page = "Seller" }
+                    MenuCard("Admin Dashboard") { page = "Admin" }
+                    MenuCard("Chat Support") { page = "Chat" }
+                    MenuCard("Offers & Coupons") { page = "Offers" }
+                }
+
+                "Seller" -> {
+                    SectionTitle("Seller Center")
+                    Button(
+                        onClick = {
+                            newName = ""
+                            newPrice = ""
+                            newStock = "10"
+                            showAddProduct = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Orange
+                        )
+                    ) {
+                        Text("+ Add New Product")
+                    }
+
+                    Text(
+                        "Your listed products: ${products.count { it.seller == customerName }}",
+                        modifier = Modifier.padding(14.dp)
+                    )
+                    Text(
+                        "Seller order management",
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    LazyColumn {
+                        items(products.filter { it.seller == customerName }) { product ->
+                            Card(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White
+                                )
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(product.name, fontWeight = FontWeight.Bold)
+                                    Text("Rs. ${product.price} • Stock: ${product.stock}")
+                                    TextButton(onClick = {
+                                        products.remove(product)
+                                    }) {
+                                        Text("Delete Product", color = Color.Red)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { page = "Orders" }) {
+                        Text("View Orders")
+                    }
+                }
+
+                "Admin" -> {
+                    SectionTitle("Admin Dashboard")
+                    val revenue = orders.sumOf { it.price * it.quantity }
+                    DashboardCard("Total Products", products.size.toString())
+                    DashboardCard("Total Orders", orders.size.toString())
+                    DashboardCard("Total Wishlist Items", wishlist.size.toString())
+                    DashboardCard("Demo Order Value", "Rs. $revenue")
+                    DashboardCard("Reviews", reviews.size.toString())
+
+                    Text(
+                        "Product Management",
+                        modifier = Modifier.padding(14.dp),
+                        fontWeight = FontWeight.Bold
+                    )
+                    LazyColumn {
+                        items(products.toList()) { product ->
+                            Card(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White
+                                )
+                            ) {
+                                Row(
+                                    Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(product.name, fontWeight = FontWeight.Bold)
+                                        Text("Rs. ${product.price} • ${product.seller}")
+                                    }
+                                    TextButton(onClick = {
+                                        products.remove(product)
+                                    }) {
+                                        Text("Delete", color = Color.Red)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                "Offers" -> {
+                    SectionTitle("Offers & Coupons")
+                    Card(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Special Shopping Offers", fontWeight = FontWeight.Bold)
+                            Text("Add your own promotional campaigns here.")
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = coupon,
+                                onValueChange = { coupon = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Enter coupon code") }
+                            )
+                            Button(
+                                onClick = {
+                                    notice = if (coupon.isBlank()) {
+                                        "Enter a coupon code"
+                                    } else {
+                                        "Demo coupon entered: $coupon"
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Orange
+                                )
+                            ) {
+                                Text("Apply Coupon")
+                            }
+                            Text(
+                                "Coupon validation and discount calculation need backend rules.",
+                                fontSize = 11.sp,
+                                color = Color.Gray
+                            )
+                        }
+                    }
+                }
+
+                "Chat" -> {
+                    SectionTitle("Awaistag Chat")
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(messages) { message ->
+                            Card(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White
+                                )
+                            ) {
+                                Text(message, Modifier.padding(14.dp))
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = messageText,
+                            onValueChange = { messageText = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Write a message") }
+                        )
+                        Button(
+                            onClick = {
+                                if (messageText.isNotBlank()) {
+                                    messages.add("$customerName: $messageText")
+                                    messageText = ""
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Orange
+                            )
                         ) {
-                            Text("Add Product")
-                        }
-
-                        Text("My Products")
-
-                        myProducts.forEach { product ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    ProductPhoto(product.imageUri)
-                                    Text(product.name)
-                                    Text("Price: Rs. ${product.price}")
-                                    Text("Stock: ${product.stock}")
-
-                                    Row {
-                                        Button(
-                                            onClick = {
-                                                val i = products.indexOfFirst {
-                                                    it.id == product.id
-                                                }
-                                                if (i >= 0) {
-                                                    products[i] =
-                                                        products[i].copy(
-                                                            stock = products[i].stock + 1
-                                                        )
-                                                }
-                                            }
-                                        ) {
-                                            Text("+ Stock")
-                                        }
-
-                                        Spacer(Modifier.width(8.dp))
-
-                                        Button(
-                                            onClick = {
-                                                val i = products.indexOfFirst {
-                                                    it.id == product.id
-                                                }
-                                                if (i >= 0 &&
-                                                    products[i].stock > 0
-                                                ) {
-                                                    products[i] =
-                                                        products[i].copy(
-                                                            stock = products[i].stock - 1
-                                                        )
-                                                }
-                                            }
-                                        ) {
-                                            Text("- Stock")
-                                        }
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            products.removeAll {
-                                                it.id == product.id
-                                            }
-                                            wishlist.remove(product.id)
-                                            cart.removeAll {
-                                                it.id == product.id
-                                            }
-                                            notifyUser(
-                                                "Product ${product.name} removed."
-                                            )
-                                        }
-                                    ) {
-                                        Text("Delete Product")
-                                    }
-                                }
-                            }
+                            Text("Send")
                         }
                     }
+                    Text(
+                        "Local demo chat. Messages are not sent to another user.",
+                        Modifier.padding(12.dp),
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
+                }
 
-                    "SellerOrders" -> {
-                        Text(
-                            "Seller Orders",
-                            style = MaterialTheme.typography.headlineMedium
+                else -> {
+                    SectionTitle("Awaistag")
+                    EmptyMessage("Select a section")
+                }
+            }
+        }
+    }
+
+    if (showAddProduct) {
+        AlertDialog(
+            onDismissRequest = { showAddProduct = false },
+            title = { Text("Add New Product") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        label = { Text("Product name") }
+                    )
+                    OutlinedTextField(
+                        value = newPrice,
+                        onValueChange = { newPrice = it },
+                        label = { Text("Price (Rs.)") }
+                    )
+                    OutlinedTextField(
+                        value = newCategory,
+                        onValueChange = { newCategory = it },
+                        label = { Text("Category") }
+                    )
+                    OutlinedTextField(
+                        value = newStock,
+                        onValueChange = { newStock = it },
+                        label = { Text("Stock quantity") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val price = newPrice.toDoubleOrNull()
+                    val stock = newStock.toIntOrNull()
+                    if (newName.isNotBlank() && price != null &&
+                        price >= 0 && stock != null && stock >= 0
+                    ) {
+                        products.add(
+                            Product(
+                                name = newName,
+                                price = price,
+                                category = newCategory.ifBlank { "Other" },
+                                seller = customerName,
+                                stock = stock
+                            )
                         )
-
-                        if (mySellerOrders.isEmpty()) {
-                            Text("No seller orders yet.")
-                        }
-
-                        mySellerOrders.forEach { order ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text("Order #${order.id}")
-                                    Text("Customer: ${order.customer}")
-                                    Text("Address: ${order.address}")
-
-                                    order.items.filter {
-                                        it.seller == userName
-                                    }.forEach { item ->
-                                        HorizontalDivider()
-                                        Text(item.productName)
-                                        Text("Quantity: ${item.quantity}")
-                                        Text("Status: ${item.status}")
-
-                                        Row(
-                                            horizontalArrangement =
-                                                Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            listOf(
-                                                "Confirmed",
-                                                "Shipped",
-                                                "Delivered"
-                                            ).forEach { status ->
-                                                TextButton(
-                                                    onClick = {
-                                                        val index =
-                                                            orders.indexOfFirst {
-                                                                it.id == order.id
-                                                            }
-
-                                                        if (index >= 0) {
-                                                            val updated =
-                                                                order.items.map {
-                                                                    if (it.productId ==
-                                                                        item.productId &&
-                                                                        it.seller == userName
-                                                                    ) {
-                                                                        it.copy(status = status)
-                                                                    } else {
-                                                                        it
-                                                                    }
-                                                                }
-
-                                                            orders[index] =
-                                                                order.copy(
-                                                                    items = updated
-                                                                )
-
-                                                            notifyUser(
-                                                                "Order #${order.id}: ${item.productName} is $status."
-                                                            )
-                                                        }
-                                                    }
-                                                ) {
-                                                    Text(status)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        showAddProduct = false
+                        notice = "Product added"
+                    } else {
+                        notice = "Enter valid product details"
                     }
+                }) {
+                    Text("Add Product", color = Orange)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddProduct = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
-                    "Admin" -> {
-                        Text(
-                            "Admin Panel",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                        Text("Products: ${products.size}")
-                        Text("Orders: ${orders.size}")
-                        Text("Reviews: ${reviews.size}")
-                        Text("Total Stock: ${products.sumOf { it.stock }}")
+    selectedProduct?.let { product ->
+        AlertDialog(
+            onDismissRequest = { selectedProduct = null },
+            title = { Text(product.name) },
+            text = {
+                Column {
+                    Text("Category: ${product.category}")
+                    Text("Price: Rs. ${product.price}")
+                    Text("Seller: ${product.seller}")
+                    Text("Stock: ${product.stock}")
+                    Text("Rating: ⭐ ${product.rating}")
+                    Spacer(Modifier.height(8.dp))
+                    Text(product.description)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Customer Reviews", fontWeight = FontWeight.Bold)
+                    reviews.takeLast(5).forEach { Text("• $it") }
+                    TextButton(onClick = {
+                        showReview = true
+                    }) {
+                        Text("Write a Review")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    addToCart(product)
+                    selectedProduct = null
+                }) {
+                    Text("Add to Cart", color = Orange)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedProduct = null }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 
-                        products.toList().forEach { product ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(product.name)
-                                    Text("Seller: ${product.seller}")
-                                    Text("Rs. ${product.price}")
-                                    Text("Stock: ${product.stock}")
+    if (showReview) {
+        AlertDialog(
+            onDismissRequest = { showReview = false },
+            title = { Text("Write a Review") },
+            text = {
+                OutlinedTextField(
+                    value = reviewText,
+                    onValueChange = { reviewText = it },
+                    label = { Text("Your review") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (reviewText.isNotBlank()) {
+                        reviews.add("$customerName: $reviewText")
+                        reviewText = ""
+                        showReview = false
+                        notice = "Review added"
+                    }
+                }) {
+                    Text("Submit", color = Orange)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReview = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
 
-                                    OutlinedButton(
-                                        onClick = {
-                                            products.removeAll {
-                                                it.id == product.id
-                                            }
-                                            wishlist.remove(product.id)
-                                            cart.removeAll {
-                                                it.id == product.id
-                                            }
-                                            notifyUser(
-                                                "Admin removed ${product.name}."
-                                            )
-                                        }
-                                    ) {
-                                        Text("Remove Product")
-                                    }
-                                }
-                            }
+@Composable
+fun SectionTitle(title: String) {
+    Text(
+        title,
+        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 8.dp),
+        fontSize = 19.sp,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+fun EmptyMessage(message: String) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(35.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(message, color = Color.Gray)
+    }
+}
+
+@Composable
+fun MenuCard(title: String, onClick: () -> Unit) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Text("›", color = Orange, fontSize = 22.sp)
+        }
+    }
+}
+
+@Composable
+fun DashboardCard(title: String, value: String) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, Modifier.weight(1f))
+            Text(value, color = Orange, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun ProductGrid(
+    products: List<Product>,
+    wishlist: List<String>,
+    onProduct: (Product) -> Unit,
+    onCart: (Product) -> Unit,
+    onWishlist: (Product) -> Unit
+) {
+    if (products.isEmpty()) {
+        EmptyMessage("No products found")
+        return
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        contentPadding = PaddingValues(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(products, key = { it.id }) { product ->
+            Card(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onProduct(product) },
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(10.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(105.dp)
+                            .background(Color(0xFFFFF0E5), RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🛍️", fontSize = 42.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        product.name,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        minLines = 2
+                    )
+                    Text(
+                        "Rs. ${product.price}",
+                        color = Orange,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("⭐ ${product.rating}  •  ${product.category}", fontSize = 10.sp)
+                    Text("Stock: ${product.stock}", fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onWishlist(product) }) {
+                            Text(
+                                if (wishlist.contains(product.id)) "♥" else "♡",
+                                color = Orange
+                            )
                         }
-
-                        Text("All Orders")
-                        orders.forEach { order ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text("Order #${order.id}")
-                                    Text("Customer: ${order.customer}")
-                                    Text("Total: Rs. ${order.total}")
-                                    order.items.forEach {
-                                        Text(
-                                            "${it.productName} x ${it.quantity}: ${it.status}"
-                                        )
-                                    }
-                                }
-                            }
+                        Spacer(Modifier.weight(1f))
+                        Button(
+                            onClick = { onCart(product) },
+                            contentPadding = PaddingValues(
+                                horizontal = 10.dp,
+                                vertical = 5.dp
+                            ),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Orange
+                            )
+                        ) {
+                            Text("Add", fontSize = 11.sp)
                         }
                     }
                 }
