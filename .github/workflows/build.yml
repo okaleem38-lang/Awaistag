@@ -1,5 +1,8 @@
 
-name: Build Awaistag APK
+name: Build Nexora APK
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:
@@ -41,5 +44,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Awaistag-APK
+          name: Nexora-APK
           path: app/build/outputs/apk/debug/app-debug.apk
