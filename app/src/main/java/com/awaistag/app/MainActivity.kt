@@ -402,14 +402,70 @@ fun ShoppingHome(
             )
 
             when (page) {
-                "Account" -> Column(Modifier.padding(20.dp)) {
-                    Text(
-                        "My Account",
-                        fontSize = 23.sp,
-                        color = DeepGreen
-                    )
-                    TextButton(onClick = onLogout) {
-                        Text("Logout")
+                "Account" -> LazyColumn(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = DeepGreen)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.AccountCircle, null, tint = Color.White, modifier = Modifier.size(48.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text("My Nexora Account", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Text("Welcome to Nexora", color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("My Orders", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Spacer(Modifier.height(10.dp))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    AccountShortcut("To Pay", Icons.Default.Payment) { onTab("Orders") }
+                                    AccountShortcut("To Ship", Icons.Default.LocalShipping) { onTab("Orders") }
+                                    AccountShortcut("To Receive", Icons.Default.Inventory) { onTab("Orders") }
+                                    AccountShortcut("Returns", Icons.Default.AssignmentReturn) { onTab("Orders") }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column {
+                                AccountMenuRow("My Orders", Icons.Default.Receipt) { onTab("Orders") }
+                                AccountMenuRow("Messages & Customer Support", Icons.Default.Chat) { onTab("Messages") }
+                                AccountMenuRow("My Cart", Icons.Default.ShoppingCart) { onTab("Cart") }
+                                AccountMenuRow("My Wishlist", Icons.Default.Favorite) { }
+                                AccountMenuRow("My Vouchers & Coupons", Icons.Default.LocalOffer) { }
+                                AccountMenuRow("Address Book", Icons.Default.LocationOn) { }
+                                AccountMenuRow("Payment Methods", Icons.Default.CreditCard) { }
+                                AccountMenuRow("Recently Viewed", Icons.Default.History) { }
+                                AccountMenuRow("Help Centre & FAQs", Icons.Default.Help) { onTab("Messages") }
+                                AccountMenuRow("Settings & Privacy", Icons.Default.Settings) { }
+                            }
+                        }
+                    }
+                    item {
+                        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Logout, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Logout")
+                        }
+                        Text(
+                            "Note: Wishlist, vouchers, addresses, payments and settings will need Firebase setup before they can save real data.",
+                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(8.dp)
+                        )
                     }
                 }
 
@@ -560,6 +616,31 @@ fun ShoppingHome(
             }
         }
     }
+}
+
+@Composable
+fun AccountShortcut(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.clickable(onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = label, tint = DeepGreen, modifier = Modifier.size(25.dp))
+        Text(label, fontSize = 10.sp, color = DeepGreen)
+    }
+}
+
+@Composable
+fun AccountMenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = DeepGreen)
+        Spacer(Modifier.width(14.dp))
+        Text(label, modifier = Modifier.weight(1f), color = Color(0xFF26332A))
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+    }
+    HorizontalDivider(color = LightGreen)
 }
 
 @Composable
