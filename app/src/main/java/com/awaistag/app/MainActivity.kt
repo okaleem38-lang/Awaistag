@@ -477,6 +477,7 @@ fun ShoppingHome(
     var checkoutMessage by remember { mutableStateOf("") }
     var placingOrder by remember { mutableStateOf(false) }
     var orderSummaries by remember { mutableStateOf(listOf<String>()) }
+    var orderLoadMessage by remember { mutableStateOf("") }
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val signedInUser = firebaseAuth.currentUser
@@ -487,13 +488,18 @@ fun ShoppingHome(
             val registration = firestore.collection("orders")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error == null && snapshot != null) {
-                        orderSummaries = snapshot.documents.map { doc ->
-                            val total = doc.get("total")?.toString() ?: "0"
-                            val status = doc.getString("status") ?: "Pending"
-                            val created = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: "Recently"
-                            "Order #${doc.id.takeLast(6)} • Rs. $total • $status • $created"
-                        }
+                    if (error != null) {
+                        orderLoadMessage = "Orders load nahi huay. Firebase rules aur internet connection check karein."
+                    } else if (snapshot != null) {
+                        orderLoadMessage = ""
+                        orderSummaries = snapshot.documents
+                            .sortedByDescending { it.getTimestamp("createdAt")?.toDate()?.time ?: 0L }
+                            .map { doc ->
+                                val total = doc.get("total")?.toString() ?: "0"
+                                val status = doc.getString("status") ?: "Pending"
+                                val created = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: "Recently"
+                                "Order #${doc.id.takeLast(6)} • Rs. $total • $status • $created"
+                            }
                     }
                 }
             onDispose { registration.remove() }
@@ -734,6 +740,8 @@ fun ShoppingHome(
                     item { Text("My Orders", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold) }
                     if (signedInUser == null) {
                         item { Text("Apne orders dekhne ke liye Login karein.") }
+                    } else if (orderLoadMessage.isNotBlank()) {
+                        item { Text(orderLoadMessage, color = Color.Red) }
                     } else if (orderSummaries.isEmpty()) {
                         item { Text("Abhi koi order nahi mila.") }
                     } else {
