@@ -51,6 +51,13 @@ data class AdminOrder(
     val paymentMethod: String
 )
 
+data class SupportMessage(
+    val id: String,
+    val text: String,
+    val sender: String,
+    val createdAt: String
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -519,13 +526,13 @@ fun ShoppingHome(
                                 AccountMenuRow("My Orders", Icons.Default.Receipt) { onTab("Orders") }
                                 AccountMenuRow("Messages & Customer Support", Icons.Default.Chat) { onTab("Messages") }
                                 AccountMenuRow("My Cart", Icons.Default.ShoppingCart) { onTab("Cart") }
-                                AccountMenuRow("My Wishlist", Icons.Default.Favorite) { }
-                                AccountMenuRow("My Vouchers & Coupons", Icons.Default.LocalOffer) { }
-                                AccountMenuRow("Address Book", Icons.Default.LocationOn) { }
-                                AccountMenuRow("Payment Methods", Icons.Default.CreditCard) { }
-                                AccountMenuRow("Recently Viewed", Icons.Default.History) { }
+                                AccountMenuRow("My Wishlist", Icons.Default.Favorite) { onTab("Wishlist") }
+                                AccountMenuRow("My Vouchers & Coupons", Icons.Default.LocalOffer) { onTab("Vouchers") }
+                                AccountMenuRow("Address Book", Icons.Default.LocationOn) { onTab("Address Book") }
+                                AccountMenuRow("Payment Methods", Icons.Default.CreditCard) { onTab("Payment Methods") }
+                                AccountMenuRow("Recently Viewed", Icons.Default.History) { onTab("Recently Viewed") }
                                 AccountMenuRow("Help Centre & FAQs", Icons.Default.Help) { onTab("Messages") }
-                                AccountMenuRow("Settings & Privacy", Icons.Default.Settings) { }
+                                AccountMenuRow("Settings & Privacy", Icons.Default.Settings) { onTab("Settings") }
                             }
                         }
                     }
@@ -645,6 +652,18 @@ fun ShoppingHome(
                 }
 
                 "Messages" -> CustomerMessagesScreen()
+
+                "Wishlist" -> CustomerWishlistScreen(products = products, onAddCart = onAddCart)
+
+                "Address Book" -> CustomerAddressScreen()
+
+                "Vouchers" -> CustomerVouchersScreen()
+
+                "Settings" -> CustomerSettingsScreen(onLogout = onLogout)
+
+                "Payment Methods" -> CustomerPaymentInfoScreen()
+
+                "Recently Viewed" -> CustomerRecentlyViewedScreen()
 
                 else -> Row(Modifier.fillMaxSize()) {
                     Column(
@@ -796,66 +815,253 @@ fun AccountMenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
 
 @Composable
 fun CustomerMessagesScreen() {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
     var draft by remember { mutableStateOf("") }
-    var sentMessages by remember { mutableStateOf(listOf<String>()) }
+    var messages by remember { mutableStateOf(listOf<SupportMessage>()) }
+    var feedback by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)
-    ) {
-        Text(
-            "Messages",
-            fontSize = 25.sp,
-            color = DeepGreen,
-            fontWeight = FontWeight.Bold
-        )
-        Text("Nexora Customer Support", color = FreshGreen)
-        Spacer(Modifier.height(12.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(14.dp)) {
-                Text("Welcome to Nexora Support", fontWeight = FontWeight.Bold, color = DeepGreen)
-                Text("Yahan aap apne order ya shopping ke sawal likh sakte hain.")
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(sentMessages) { message ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = LightGreen)
-                ) {
-                    Text(message, modifier = Modifier.padding(12.dp), color = DeepGreen)
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = draft,
-            onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Type a message...") },
-            trailingIcon = {
-                IconButton(onClick = {
-                    if (draft.isNotBlank()) {
-                        sentMessages = sentMessages + draft.trim()
-                        draft = ""
+    DisposableEffect(user?.uid) {
+        val uid = user?.uid
+        if (uid == null) {
+            onDispose { }
+        } else {
+            val registration = db.collection("messages")
+                .whereEqualTo("userId", uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        feedback = "Messages load nahi hue. Firebase rules check karein."
+                    } else if (snapshot != null) {
+                        messages = snapshot.documents.map { doc ->
+                            SupportMessage(
+                                id = doc.id,
+                                text = doc.getString("text") ?: "",
+                                sender = doc.getString("sender") ?: "customer",
+                                createdAt = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: ""
+                            )
+                        }.sortedBy { it.createdAt }
                     }
-                }) {
-                    Icon(Icons.Default.Send, contentDescription = "Send message", tint = DeepGreen)
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)) {
+        Text("Messages & Support", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Nexora Customer Support", color = FreshGreen)
+        if (user == null) {
+            Text("Support messages ke liye pehle login karein.", modifier = Modifier.padding(top = 16.dp))
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
+                items(messages) { message ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
+                        Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text(if (message.sender == "customer") "You" else "Nexora Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(message.text, color = Color(0xFF26332A))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                 }
             }
-        )
-        Text(
-            "Demo chat: messages abhi device par hi rehte hain.",
-            color = Color.Gray,
-            fontSize = 11.sp
-        )
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Apna sawal likhein...") },
+                trailingIcon = {
+                    IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
+                        val textToSend = draft.trim()
+                        sending = true
+                        db.collection("messages").add(hashMapOf(
+                            "userId" to user.uid,
+                            "userEmail" to (user.email ?: ""),
+                            "text" to textToSend,
+                            "sender" to "customer",
+                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        )).addOnSuccessListener {
+                            draft = ""
+                            feedback = "Message send ho gaya."
+                            sending = false
+                        }.addOnFailureListener {
+                            feedback = "Send nahi hua. Firebase messages rules publish karna zaroori hai."
+                            sending = false
+                        }
+                    }) { Icon(Icons.Default.Send, "Send", tint = DeepGreen) }
+                }
+            )
+            Text(feedback, color = FreshGreen, fontSize = 12.sp)
+        }
     }
 }
+
+@Composable
+fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct) -> Unit) {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var savedIds by remember { mutableStateOf(setOf<String>()) }
+    var status by remember { mutableStateOf("") }
+
+    DisposableEffect(user?.uid) {
+        val uid = user?.uid
+        if (uid == null) onDispose { } else {
+            val registration = db.collection("wishlists").document(uid).collection("items")
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) status = "Wishlist ke liye Firebase rules publish karein."
+                    else if (snapshot != null) savedIds = snapshot.documents.map { it.id }.toSet()
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("My Wishlist", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        if (user == null) Text("Wishlist use karne ke liye login karein.")
+        else {
+            val saved = products.filter { savedIds.contains(it.id) }
+            if (saved.isEmpty()) Text("Wishlist abhi khaali hai.")
+            LazyColumn {
+                items(saved) { product ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text("Rs. ${product.price}")
+                            }
+                            TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
+                            IconButton(onClick = {
+                                db.collection("wishlists").document(user.uid).collection("items").document(product.id).delete()
+                            }) { Icon(Icons.Default.Delete, "Remove", tint = Color.Red) }
+                        }
+                    }
+                }
+            }
+            Text(status, color = Color.Gray, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+fun CustomerAddressScreen() {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(user?.uid) {
+        if (user != null) db.collection("customers").document(user.uid).get()
+            .addOnSuccessListener { doc ->
+                name = doc.getString("name") ?: ""
+                phone = doc.getString("phone") ?: ""
+                address = doc.getString("address") ?: ""
+            }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Address Book", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        if (user == null) Text("Address save karne ke liye login karein.")
+        else {
+            OutlinedTextField(name, { name = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+            OutlinedTextField(address, { address = it }, label = { Text("Complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+            Button(enabled = !saving, onClick = {
+                if (name.isBlank() || phone.isBlank() || address.isBlank()) message = "Tamam fields fill karein."
+                else {
+                    saving = true
+                    db.collection("customers").document(user.uid).set(hashMapOf(
+                        "name" to name.trim(), "email" to (user.email ?: ""),
+                        "phone" to phone.trim(), "address" to address.trim()
+                    )).addOnSuccessListener { message = "Address save ho gaya."; saving = false }
+                        .addOnFailureListener { message = "Save nahi hua. Firebase rules check karein."; saving = false }
+                }
+            }) { Text(if (saving) "Saving..." else "Save Address") }
+            Text(message, color = FreshGreen)
+        }
+    }
+}
+
+@Composable
+fun CustomerVouchersScreen() {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var vouchers by remember { mutableStateOf(listOf<String>()) }
+    var message by remember { mutableStateOf("") }
+    DisposableEffect(Unit) {
+        val registration = db.collection("offers").addSnapshotListener { snapshot, error ->
+            if (error != null) message = "Offers load nahi huay."
+            else if (snapshot != null) vouchers = snapshot.documents.map { doc ->
+                val title = doc.getString("title") ?: doc.getString("name") ?: "Nexora Offer"
+                val code = doc.getString("code") ?: ""
+                val detail = doc.getString("description") ?: doc.getString("discount") ?: ""
+                listOf(title, code, detail).filter { it.isNotBlank() }.joinToString(" • ")
+            }
+        }
+        onDispose { registration.remove() }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("Vouchers & Coupons", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        if (vouchers.isEmpty()) Text(if (message.isBlank()) "Filhaal koi active voucher nahi." else message)
+        LazyColumn { items(vouchers) { item ->
+            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = LightGreen)) {
+                Text(item, Modifier.padding(14.dp), color = DeepGreen)
+            }
+        } }
+    }
+}
+
+@Composable
+fun CustomerSettingsScreen(onLogout: () -> Unit) {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var notifications by remember { mutableStateOf(true) }
+    var language by remember { mutableStateOf("English / Roman Urdu") }
+    var feedback by remember { mutableStateOf("") }
+
+    LaunchedEffect(user?.uid) {
+        if (user != null) db.collection("customerSettings").document(user.uid).get()
+            .addOnSuccessListener { doc ->
+                notifications = doc.getBoolean("notifications") ?: true
+                language = doc.getString("language") ?: "English / Roman Urdu"
+            }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Settings & Privacy", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Account: ${user?.email ?: "Guest"}")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Order updates notifications", modifier = Modifier.weight(1f))
+            Switch(checked = notifications, onCheckedChange = { checked ->
+                notifications = checked
+                if (user != null) db.collection("customerSettings").document(user.uid)
+                    .set(hashMapOf("notifications" to checked, "language" to language))
+                    .addOnSuccessListener { feedback = "Settings saved." }
+                    .addOnFailureListener { feedback = "Settings save nahi huin. Firebase rules publish karein." }
+            })
+        }
+        Text("Language: $language")
+        Text("Privacy: Nexora account data Firebase mein store hota hai. Payment card details yahan save nahi hoti.", color = Color.Gray, fontSize = 12.sp)
+        Text(feedback, color = FreshGreen)
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Logout") }
+    }
+}
+
+@Composable
+fun CustomerPaymentInfoScreen() {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Payment Methods", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Abhi Cash on Delivery available hai. Online card / wallet payment gateway configure hone ke baad add hoga.")
+    }
+}
+
+@Composable
+fun CustomerRecentlyViewedScreen() {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("Recently Viewed", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Recently viewed products tracking abhi enable nahi hai.")
+    }
+}
+
 
 @Composable
 fun OwnerDashboard(
