@@ -393,15 +393,34 @@ fun AccountScreen(
                         loading = false
 
                         if (result.isSuccessful) {
-                            if (buttonText == "Sign Up" &&
-                                !email.trim().equals(OWNER_EMAIL, true)
-                            ) {
-                                onSuccess()
-                            } else if (buttonText != "Sign Up") {
-                                onSuccess()
-                            } else {
-                                message = "Owner account pehle se configured hai."
+                            val currentUser = auth.currentUser
+                            val ownerAccount = currentUser?.email.equals(OWNER_EMAIL, true)
+
+                            if (buttonText == "Sign Up") {
+                                if (ownerAccount) {
+                                    message = "Owner account pehle se configured hai."
+                                    auth.signOut()
+                                } else {
+                                    onSuccess()
+                                }
+                            } else if (title == "Owner Admin Login" && !ownerAccount) {
                                 auth.signOut()
+                                message = "Owner Admin ke liye authorized owner account zaroori hai."
+                            } else if (ownerAccount && currentUser?.isEmailVerified != true) {
+                                currentUser?.sendEmailVerification()
+                                    ?.addOnCompleteListener { verification ->
+                                        auth.signOut()
+                                        message = if (verification.isSuccessful) {
+                                            "Owner email verify karne ke liye verification email bheji gayi hai. Email verify karke dobara login karein."
+                                        } else {
+                                            "Email verification send nahi hui: ${verification.exception?.localizedMessage ?: "Firebase error"}"
+                                        }
+                                    } ?: run {
+                                        auth.signOut()
+                                        message = "Email verification status check nahi ho saka. Dobara login karein."
+                                    }
+                            } else {
+                                onSuccess()
                             }
                         } else {
                             message = result.exception?.localizedMessage
