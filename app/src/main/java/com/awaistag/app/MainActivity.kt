@@ -44,12 +44,12 @@ data class ShopProduct(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AwaistagApp() }
+        setContent { NexoraApp() }
     }
 }
 
 @Composable
-fun AwaistagApp() {
+fun NexoraApp() {
     val auth = remember { FirebaseAuth.getInstance() }
     val db = remember { FirebaseFirestore.getInstance() }
 
@@ -192,7 +192,7 @@ fun WelcomeScreen(
             modifier = Modifier.size(76.dp)
         )
         Text(
-            "Awaistag",
+            "Nexora",
             fontSize = 38.sp,
             fontWeight = FontWeight.ExtraBold,
             color = DeepGreen
@@ -200,7 +200,7 @@ fun WelcomeScreen(
         Text("Your Style. Your Choice.", color = FreshGreen)
         Spacer(Modifier.height(30.dp))
         Text(
-            "Welcome to Awaistag",
+            "Welcome to Nexora",
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold,
             color = DeepGreen
@@ -378,7 +378,7 @@ fun ShoppingHome(
             ) {
                 Column {
                     Text(
-                        "Awaistag",
+                        "Nexora",
                         color = Color.White,
                         fontSize = 27.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -591,7 +591,7 @@ fun OwnerDashboard(
             .padding(16.dp)
     ) {
         Text(
-            "Awaistag Super Admin",
+            "Nexora Super Admin",
             fontSize = 25.sp,
             color = DeepGreen,
             fontWeight = FontWeight.Bold
