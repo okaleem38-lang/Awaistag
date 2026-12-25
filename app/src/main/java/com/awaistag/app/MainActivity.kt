@@ -470,6 +470,7 @@ fun ShoppingHome(
     )
 
     var search by remember { mutableStateOf("") }
+    var wishlistFeedback by remember { mutableStateOf("") }
     var checkoutName by remember { mutableStateOf("") }
     var checkoutPhone by remember { mutableStateOf("") }
     var checkoutAddress by remember { mutableStateOf("") }
@@ -548,6 +549,15 @@ fun ShoppingHome(
                         Icon(Icons.Default.ShoppingBag, "Cart", tint = Color.White)
                     }
                 }
+            }
+
+            if (wishlistFeedback.isNotBlank()) {
+                Text(
+                    wishlistFeedback,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    color = DeepGreen,
+                    fontSize = 12.sp
+                )
             }
 
             OutlinedTextField(
@@ -899,6 +909,34 @@ fun ShoppingHome(
                                             Text("Available to order", color = Color.Gray, fontSize = 10.sp)
                                         }
                                         Spacer(Modifier.width(5.dp))
+                                        IconButton(onClick = {
+                                            val user = firebaseAuth.currentUser
+                                            if (user == null) {
+                                                wishlistFeedback = "Wishlist save karne ke liye pehle login karein."
+                                            } else {
+                                                firestore.collection("wishlists")
+                                                    .document(user.uid)
+                                                    .collection("items")
+                                                    .document(product.id)
+                                                    .set(
+                                                        hashMapOf(
+                                                            "productId" to product.id,
+                                                            "name" to product.name,
+                                                            "price" to product.price,
+                                                            "category" to product.category,
+                                                            "savedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                                        )
+                                                    )
+                                                    .addOnSuccessListener {
+                                                        wishlistFeedback = "${product.name} wishlist mein save ho gaya."
+                                                    }
+                                                    .addOnFailureListener {
+                                                        wishlistFeedback = "Wishlist save nahi hui. Firebase rules publish/check karein."
+                                                    }
+                                            }
+                                        }) {
+                                            Icon(Icons.Default.FavoriteBorder, "Add to wishlist", tint = DeepGreen)
+                                        }
                                         IconButton(onClick = { onAddCart(product) }) {
                                             Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = DeepGreen)
                                         }
