@@ -353,7 +353,7 @@ fun ShoppingHome(
             NavigationBar(containerColor = Color.White) {
                 listOf(
                     "Home" to Icons.Default.Home,
-                    "Categories" to Icons.Default.Category,
+                    "Messages" to Icons.Default.Chat,
                     "Cart" to Icons.Default.ShoppingCart,
                     "Orders" to Icons.Default.Receipt,
                     "Account" to Icons.Default.Person
@@ -437,6 +437,8 @@ fun ShoppingHome(
                     Text("Your orders will appear here.")
                 }
 
+                "Messages" -> CustomerMessagesScreen()
+
                 else -> Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.width(145.dp)
@@ -491,7 +493,7 @@ fun ShoppingHome(
                             ) {
                                 Column(Modifier.padding(16.dp)) {
                                     Text(
-                                        "WELCOME TO AWAISTAG",
+                                        "WELCOME TO NEXORA",
                                         color = Color.White
                                     )
                                     Text(
@@ -557,6 +559,69 @@ fun ShoppingHome(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun CustomerMessagesScreen() {
+    var draft by remember { mutableStateOf("") }
+    var sentMessages by remember { mutableStateOf(listOf<String>()) }
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)
+    ) {
+        Text(
+            "Messages",
+            fontSize = 25.sp,
+            color = DeepGreen,
+            fontWeight = FontWeight.Bold
+        )
+        Text("Nexora Customer Support", color = FreshGreen)
+        Spacer(Modifier.height(12.dp))
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Welcome to Nexora Support", fontWeight = FontWeight.Bold, color = DeepGreen)
+                Text("Yahan aap apne order ya shopping ke sawal likh sakte hain.")
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            items(sentMessages) { message ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = LightGreen)
+                ) {
+                    Text(message, modifier = Modifier.padding(12.dp), color = DeepGreen)
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Type a message...") },
+            trailingIcon = {
+                IconButton(onClick = {
+                    if (draft.isNotBlank()) {
+                        sentMessages = sentMessages + draft.trim()
+                        draft = ""
+                    }
+                }) {
+                    Icon(Icons.Default.Send, contentDescription = "Send message", tint = DeepGreen)
+                }
+            }
+        )
+        Text(
+            "Demo chat: messages abhi device par hi rehte hain.",
+            color = Color.Gray,
+            fontSize = 11.sp
+        )
     }
 }
 
