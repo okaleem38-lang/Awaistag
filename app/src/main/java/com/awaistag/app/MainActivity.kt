@@ -163,6 +163,8 @@ fun NexoraApp() {
                 },
                 onTab = { page = it },
                 onAddCart = { cart = cart + it },
+                onRemoveCart = { product -> cart = cart.toMutableList().also { it.remove(product) } },
+                onClearCart = { cart = emptyList() },
                 onLogout = {
                     auth.signOut()
                     cart = emptyList()
@@ -330,6 +332,8 @@ fun ShoppingHome(
     onCategory: (String) -> Unit,
     onTab: (String) -> Unit,
     onAddCart: (ShopProduct) -> Unit,
+    onRemoveCart: (ShopProduct) -> Unit,
+    onClearCart: () -> Unit,
     onLogout: () -> Unit
 ) {
     val categories = listOf(
@@ -346,6 +350,36 @@ fun ShoppingHome(
     )
 
     var search by remember { mutableStateOf("") }
+    var checkoutName by remember { mutableStateOf("") }
+    var checkoutPhone by remember { mutableStateOf("") }
+    var checkoutAddress by remember { mutableStateOf("") }
+    var checkoutMessage by remember { mutableStateOf("") }
+    var placingOrder by remember { mutableStateOf(false) }
+    var orderSummaries by remember { mutableStateOf(listOf<String>()) }
+    val firebaseAuth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    val signedInUser = firebaseAuth.currentUser
+
+    DisposableEffect(page, signedInUser?.uid) {
+        val uid = signedInUser?.uid
+        if (page == "Orders" && uid != null) {
+            val registration = firestore.collection("orders")
+                .whereEqualTo("userId", uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null) {
+                        orderSummaries = snapshot.documents.map { doc ->
+                            val total = doc.get("total")?.toString() ?: "0"
+                            val status = doc.getString("status") ?: "Pending"
+                            val created = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: "Recently"
+                            "Order #${doc.id.takeLast(6)} • Rs. $total • $status • $created"
+                        }
+                    }
+                }
+            onDispose { registration.remove() }
+        } else {
+            onDispose { }
+        }
+    }
 
     Scaffold(
         containerColor = Color(0xFFF7FAF7),
@@ -469,28 +503,104 @@ fun ShoppingHome(
                     }
                 }
 
-                "Cart" -> Column(Modifier.padding(16.dp)) {
-                    Text(
-                        "My Cart (${cart.size})",
-                        fontSize = 22.sp,
-                        color = DeepGreen,
-                        fontWeight = FontWeight.Bold
-                    )
-                    cart.forEach {
-                        Text("${it.name} - Rs. ${it.price}")
+                "Cart" -> LazyColumn(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        Text("My Cart (${cart.size})", fontSize = 22.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
                     }
-                    Text(
-                        "Total: Rs. ${cart.sumOf { it.price }}",
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Checkout integration coming next.")
+                    items(cart) { product ->
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    Text("Rs. ${product.price}")
+                                }
+                                TextButton(onClick = { onRemoveCart(product) }) { Text("Remove") }
+                            }
+                        }
+                    }
+                    item {
+                        Text("Total: Rs. ${cart.sumOf { it.price }}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Delivery details", color = DeepGreen, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+                        OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("Complete delivery address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        Text("Payment: Cash on Delivery (COD)", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+                        Button(
+                            onClick = {
+                                val user = firebaseAuth.currentUser
+                                if (user == null) {
+                                    checkoutMessage = "Order place karne ke liye pehle Login karein."
+                                } else if (cart.isEmpty()) {
+                                    checkoutMessage = "Aapka cart khaali hai."
+                                } else if (checkoutName.isBlank() || checkoutPhone.isBlank() || checkoutAddress.isBlank()) {
+                                    checkoutMessage = "Name, phone aur address fill karein."
+                                } else {
+                                    placingOrder = true
+                                    checkoutMessage = ""
+                                    val itemData = cart.map { product ->
+                                        hashMapOf<String, Any>(
+                                            "productId" to product.id,
+                                            "name" to product.name,
+                                            "price" to product.price,
+                                            "category" to product.category,
+                                            "quantity" to 1
+                                        )
+                                    }
+                                    val orderData = hashMapOf<String, Any>(
+                                        "userId" to user.uid,
+                                        "userEmail" to (user.email ?: ""),
+                                        "customerName" to checkoutName.trim(),
+                                        "phone" to checkoutPhone.trim(),
+                                        "address" to checkoutAddress.trim(),
+                                        "items" to itemData,
+                                        "total" to cart.sumOf { it.price },
+                                        "status" to "Pending",
+                                        "paymentMethod" to "Cash on Delivery",
+                                        "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                    )
+                                    firestore.collection("orders").add(orderData)
+                                        .addOnSuccessListener {
+                                            placingOrder = false
+                                            checkoutMessage = "Order submit ho gaya. My Orders mein status dekhein."
+                                            onClearCart()
+                                            onTab("Orders")
+                                        }
+                                        .addOnFailureListener { error ->
+                                            placingOrder = false
+                                            checkoutMessage = error.localizedMessage ?: "Order submit nahi ho saka."
+                                        }
+                                }
+                            },
+                            enabled = !placingOrder && cart.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (placingOrder) "Submitting..." else "Place Order")
+                        }
+                        Text(checkoutMessage, color = if (checkoutMessage.contains("ho gaya")) DeepGreen else Color.Red)
+                        Text("COD order Firebase mein save hoga. Online payment abhi available nahi.", color = Color.Gray, fontSize = 12.sp)
+                    }
                 }
 
-                "Orders" -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                "Orders" -> LazyColumn(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Your orders will appear here.")
+                    item { Text("My Orders", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold) }
+                    if (signedInUser == null) {
+                        item { Text("Apne orders dekhne ke liye Login karein.") }
+                    } else if (orderSummaries.isEmpty()) {
+                        item { Text("Abhi koi order nahi mila.") }
+                    } else {
+                        items(orderSummaries) { summary ->
+                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Text(summary, modifier = Modifier.padding(14.dp), color = DeepGreen)
+                            }
+                        }
+                    }
                 }
 
                 "Messages" -> CustomerMessagesScreen()
