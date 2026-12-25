@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -505,33 +507,45 @@ fun ShoppingHome(
             Row(
                 Modifier.fillMaxWidth()
                     .background(DeepGreen)
-                    .padding(16.dp),
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
                     Text(
-                        "Nexora",
+                        "NEXORA",
                         color = Color.White,
-                        fontSize = 27.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 2.sp
                     )
-                    Text("Your Style. Your Choice.", color = Color.White)
+                    Text("Discover more. Live better.", color = Color(0xFFD6F1DF), fontSize = 12.sp)
                 }
-                Icon(
-                    Icons.Default.ShoppingBag,
-                    null,
-                    tint = Color.White
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onTab("Wishlist") }) {
+                        Icon(Icons.Default.FavoriteBorder, "Wishlist", tint = Color.White)
+                    }
+                    IconButton(onClick = { onTab("Cart") }) {
+                        Icon(Icons.Default.ShoppingBag, "Cart", tint = Color.White)
+                    }
+                }
             }
 
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                modifier = Modifier.fillMaxWidth().padding(10.dp),
-                placeholder = { Text("Search products...") },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                singleLine = true
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                placeholder = { Text("Search products, brands and more") },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = DeepGreen) },
+                trailingIcon = {
+                    if (search.isNotBlank()) {
+                        IconButton(onClick = { search = "" }) {
+                            Icon(Icons.Default.Close, "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large
             )
 
             when (page) {
@@ -716,123 +730,164 @@ fun ShoppingHome(
 
                 "Recently Viewed" -> CustomerRecentlyViewedScreen(products = products, onAddCart = onAddCart)
 
-                else -> Row(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier.width(145.dp)
-                            .fillMaxHeight()
-                            .background(Color.White)
-                    ) {
-                        Text(
-                            "CATEGORIES",
-                            color = DeepGreen,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(10.dp)
-                        )
-
-                        LazyColumn {
-                            items(categories) { category ->
-                                Column(
-                                    Modifier.fillMaxWidth()
-                                        .clickable {
-                                            onCategory(category.name)
-                                        }
-                                        .background(
-                                            if (selectedCategory == category.name)
-                                                LightGreen else Color.White
-                                        )
-                                        .padding(10.dp)
-                                ) {
-                                    Icon(
-                                        category.icon,
-                                        null,
-                                        tint = DeepGreen
-                                    )
-                                    Text(
-                                        category.name,
-                                        color = DeepGreen,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                HorizontalDivider(color = LightGreen)
-                            }
-                        }
+                else -> {
+                    val filtered = products.filter {
+                        (selectedCategory.isBlank() || it.category == selectedCategory) &&
+                            it.name.contains(search, true)
                     }
 
                     LazyColumn(
-                        Modifier.fillMaxSize().padding(10.dp)
+                        Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
                             Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = DeepGreen
-                                )
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.extraLarge,
+                                colors = CardDefaults.cardColors(containerColor = DeepGreen)
                             ) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text(
-                                        "WELCOME TO NEXORA",
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        "Discover Your Favourite Things",
-                                        color = Color.White,
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            Spacer(Modifier.height(16.dp))
-
-                            Text(
-                                if (selectedCategory.isBlank())
-                                    "Recommended For You"
-                                else selectedCategory,
-                                color = DeepGreen,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        val filtered = products.filter {
-                            (selectedCategory.isBlank() ||
-                                it.category == selectedCategory) &&
-                                it.name.contains(search, true)
-                        }
-
-                        items(filtered) { product ->
-                            Card(
-                                Modifier.fillMaxWidth()
-                                    .padding(vertical = 6.dp)
-                                    .clickable { onProductViewed(product) },
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color.White
-                                )
-                            ) {
-                                Column(Modifier.padding(14.dp)) {
-                                    Text(
-                                        product.name,
-                                        color = DeepGreen,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text("Rs. ${product.price}")
+                                Column(
+                                    Modifier.fillMaxWidth().padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text("THE NEXORA EDIT", color = Color(0xFFC8F0D5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text("A better way\nto shop.", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
+                                    Text("Everyday finds, thoughtfully brought together.", color = Color(0xFFE1F3E6), fontSize = 13.sp)
                                     Button(
-                                        onClick = { onAddCart(product) }
+                                        onClick = { onTab("Categories") },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = DeepGreen)
                                     ) {
-                                        Text("Add to Cart")
+                                        Text("Explore collection")
+                                        Spacer(Modifier.width(6.dp))
+                                        Icon(Icons.Default.ArrowForward, null)
                                     }
                                 }
                             }
                         }
 
-                        if (filtered.isEmpty()) {
-                            item {
-                                Text(
-                                    "Products abhi available nahi hain.",
-                                    modifier = Modifier.padding(16.dp),
-                                    color = DeepGreen
-                                )
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Shop by category", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                TextButton(onClick = { onCategory("") }) { Text("View all") }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                categories.forEach { category ->
+                                    FilterChip(
+                                        selected = selectedCategory == category.name,
+                                        onClick = { onCategory(if (selectedCategory == category.name) "" else category.name) },
+                                        label = { Text(category.name, maxLines = 1) },
+                                        leadingIcon = { Icon(category.icon, null, modifier = Modifier.size(18.dp)) }
+                                    )
+                                }
                             }
                         }
+
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    Icons.Default.LocalShipping to "Delivery updates",
+                                    Icons.Default.VerifiedUser to "Secure ordering",
+                                    Icons.Default.SupportAgent to "Customer support"
+                                ).forEach { (icon, label) ->
+                                    Card(
+                                        modifier = Modifier.weight(1f),
+                                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                                    ) {
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 5.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Icon(icon, null, tint = FreshGreen, modifier = Modifier.size(22.dp))
+                                            Spacer(Modifier.height(5.dp))
+                                            Text(label, color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 11.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        if (selectedCategory.isBlank()) "Picked for you" else selectedCategory,
+                                        color = DeepGreen,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 19.sp
+                                    )
+                                    Text("${filtered.size} products to explore", color = Color.Gray, fontSize = 12.sp)
+                                }
+                                Icon(Icons.Default.Tune, null, tint = FreshGreen)
+                            }
+                        }
+
+                        if (filtered.isEmpty()) {
+                            item {
+                                Card(
+                                    Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth().padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(Icons.Default.Inventory2, null, tint = FreshGreen, modifier = Modifier.size(38.dp))
+                                        Spacer(Modifier.height(8.dp))
+                                        Text("Nothing here just yet", color = DeepGreen, fontWeight = FontWeight.Bold)
+                                        Text("Try another category or search term.", color = Color.Gray, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            items(filtered) { product ->
+                                Card(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { onProductViewed(product) },
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            Modifier.size(76.dp)
+                                                .background(LightGreen, MaterialTheme.shapes.medium),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                                            Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            Text("Rs. ${product.price}", color = Color(0xFF26332A), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text("Available to order", color = Color.Gray, fontSize = 10.sp)
+                                        }
+                                        Spacer(Modifier.width(5.dp))
+                                        IconButton(onClick = { onAddCart(product) }) {
+                                            Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = DeepGreen)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        item { Spacer(Modifier.height(8.dp)) }
                     }
                 }
             }
