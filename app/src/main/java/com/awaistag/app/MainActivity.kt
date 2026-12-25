@@ -53,6 +53,8 @@ data class AdminOrder(
 
 data class SupportMessage(
     val id: String,
+    val userId: String,
+    val userEmail: String,
     val text: String,
     val sender: String,
     val createdAt: String
@@ -76,9 +78,25 @@ fun NexoraApp() {
     var cart by remember { mutableStateOf(listOf<ShopProduct>()) }
     var isOwner by remember { mutableStateOf(false) }
     var adminOrders by remember { mutableStateOf(listOf<AdminOrder>()) }
+    var adminMessages by remember { mutableStateOf(listOf<SupportMessage>()) }
 
     DisposableEffect(isOwner) {
         if (isOwner) {
+            val messageRegistration = db.collection("messages")
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null) {
+                        adminMessages = snapshot.documents.map { doc ->
+                            SupportMessage(
+                                id = doc.id,
+                                userId = doc.getString("userId") ?: "",
+                                userEmail = doc.getString("userEmail") ?: "",
+                                text = doc.getString("text") ?: "",
+                                sender = doc.getString("sender") ?: "customer",
+                                createdAt = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: ""
+                            )
+                        }.sortedBy { it.createdAt }
+                    }
+                }
             val registration = db.collection("orders")
                 .addSnapshotListener { snapshot, error ->
                     if (error == null && snapshot != null) {
@@ -95,9 +113,13 @@ fun NexoraApp() {
                         }
                     }
                 }
-            onDispose { registration.remove() }
+            onDispose {
+                registration.remove()
+                messageRegistration.remove()
+            }
         } else {
             adminOrders = emptyList()
+            adminMessages = emptyList()
             onDispose { }
         }
     }
@@ -173,6 +195,16 @@ fun NexoraApp() {
                 OwnerDashboard(
                     products = products,
                     orders = adminOrders,
+                    messages = adminMessages,
+                    onReplyMessage = { userId, userEmail, reply ->
+                        db.collection("messages").add(hashMapOf(
+                            "userId" to userId,
+                            "userEmail" to userEmail,
+                            "text" to reply,
+                            "sender" to "support",
+                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        ))
+                    },
                     onUpdateOrder = { order, status ->
                         db.collection("orders").document(order.id)
                             .update("status", status)
@@ -213,6 +245,24 @@ fun NexoraApp() {
                 onAddCart = { cart = cart + it },
                 onRemoveCart = { product -> cart = cart.toMutableList().also { it.remove(product) } },
                 onClearCart = { cart = emptyList() },
+                onProductViewed = { product ->
+                    val user = auth.currentUser
+                    if (user != null) {
+                        val viewed = hashMapOf<String, Any>(
+                            "id" to product.id,
+                            "name" to product.name,
+                            "price" to product.price,
+                            "category" to product.category,
+                            "viewedAt" to System.currentTimeMillis()
+                        )
+                        db.collection("customerSettings").document(user.uid)
+                            .update("recentlyViewed", com.google.firebase.firestore.FieldValue.arrayUnion(viewed))
+                            .addOnFailureListener {
+                                db.collection("customerSettings").document(user.uid)
+                                    .set(hashMapOf("recentlyViewed" to listOf(viewed)), com.google.firebase.firestore.SetOptions.merge())
+                            }
+                    }
+                },
                 onLogout = {
                     auth.signOut()
                     cart = emptyList()
@@ -382,6 +432,7 @@ fun ShoppingHome(
     onAddCart: (ShopProduct) -> Unit,
     onRemoveCart: (ShopProduct) -> Unit,
     onClearCart: () -> Unit,
+    onProductViewed: (ShopProduct) -> Unit,
     onLogout: () -> Unit
 ) {
     val categories = listOf(
@@ -663,7 +714,7 @@ fun ShoppingHome(
 
                 "Payment Methods" -> CustomerPaymentInfoScreen()
 
-                "Recently Viewed" -> CustomerRecentlyViewedScreen()
+                "Recently Viewed" -> CustomerRecentlyViewedScreen(products = products, onAddCart = onAddCart)
 
                 else -> Row(Modifier.fillMaxSize()) {
                     Column(
@@ -751,7 +802,8 @@ fun ShoppingHome(
                         items(filtered) { product ->
                             Card(
                                 Modifier.fillMaxWidth()
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 6.dp)
+                                    .clickable { onProductViewed(product) },
                                 colors = CardDefaults.cardColors(
                                     containerColor = Color.White
                                 )
@@ -1055,10 +1107,58 @@ fun CustomerPaymentInfoScreen() {
 }
 
 @Composable
-fun CustomerRecentlyViewedScreen() {
+fun CustomerRecentlyViewedScreen(
+    products: List<ShopProduct>,
+    onAddCart: (ShopProduct) -> Unit
+) {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var viewedIds by remember { mutableStateOf(listOf<String>()) }
+    var feedback by remember { mutableStateOf("") }
+
+    DisposableEffect(user?.uid) {
+        val uid = user?.uid
+        if (uid == null) {
+            onDispose { }
+        } else {
+            val registration = db.collection("customerSettings").document(uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) feedback = "Recently Viewed load nahi hua."
+                    else if (snapshot != null) {
+                        viewedIds = (snapshot.get("recentlyViewed") as? List<*>)
+                            ?.mapNotNull { (it as? Map<*, *>)?.get("id") as? String }
+                            ?.distinct()
+                            ?: emptyList()
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    val viewedProducts = viewedIds.mapNotNull { id -> products.find { it.id == id } }
+        .reversed()
+
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Recently Viewed", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        Text("Recently viewed products tracking abhi enable nahi hai.")
+        if (user == null) {
+            Text("Recently Viewed dekhne ke liye login karein.")
+        } else if (viewedProducts.isEmpty()) {
+            Text(if (feedback.isBlank()) "Abhi koi viewed product nahi." else feedback)
+        } else {
+            LazyColumn {
+                items(viewedProducts) { product ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text("Rs. ${product.price}")
+                            }
+                            TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1067,6 +1167,8 @@ fun CustomerRecentlyViewedScreen() {
 fun OwnerDashboard(
     products: List<ShopProduct>,
     orders: List<AdminOrder>,
+    messages: List<SupportMessage>,
+    onReplyMessage: (String, String, String) -> Unit,
     onUpdateOrder: (AdminOrder, String) -> Unit,
     onAdd: (String, Double, String) -> Unit,
     onDelete: (ShopProduct) -> Unit,
@@ -1076,6 +1178,8 @@ fun OwnerDashboard(
     var price by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Tech & Gadgets") }
     var expanded by remember { mutableStateOf(false) }
+    var replyDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var replyFeedback by remember { mutableStateOf("") }
 
     val categories = listOf(
         "Tech & Gadgets",
@@ -1125,6 +1229,40 @@ fun OwnerDashboard(
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Text("Customer Support Messages (${messages.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
+        if (messages.isEmpty()) {
+            Text("Abhi koi support message nahi.")
+        } else {
+            LazyColumn(Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(messages) { message ->
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("${message.userEmail} • ${message.sender}", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Text(message.text)
+                            if (message.sender == "customer") {
+                                OutlinedTextField(
+                                    value = replyDrafts[message.id] ?: "",
+                                    onValueChange = { value -> replyDrafts = replyDrafts + (message.id to value) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("Reply to customer") }
+                                )
+                                TextButton(
+                                    enabled = !replyDrafts[message.id].isNullOrBlank(),
+                                    onClick = {
+                                        onReplyMessage(message.userId, message.userEmail, replyDrafts[message.id]!!.trim())
+                                        replyDrafts = replyDrafts - message.id
+                                        replyFeedback = "Reply send request submitted."
+                                    }
+                                ) { Text("Send Reply") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(replyFeedback, color = FreshGreen, fontSize = 12.sp)
+
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
