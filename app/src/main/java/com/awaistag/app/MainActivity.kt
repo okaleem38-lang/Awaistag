@@ -943,6 +943,8 @@ fun CustomerMessagesScreen() {
                         messages = snapshot.documents.map { doc ->
                             SupportMessage(
                                 id = doc.id,
+                                userId = doc.getString("userId") ?: "",
+                                userEmail = doc.getString("userEmail") ?: "",
                                 text = doc.getString("text") ?: "",
                                 sender = doc.getString("sender") ?: "customer",
                                 createdAt = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: ""
