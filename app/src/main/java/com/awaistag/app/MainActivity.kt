@@ -41,6 +41,16 @@ data class ShopProduct(
     val category: String
 )
 
+data class AdminOrder(
+    val id: String,
+    val customerName: String,
+    val phone: String,
+    val address: String,
+    val total: String,
+    val status: String,
+    val paymentMethod: String
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +68,32 @@ fun NexoraApp() {
     var products by remember { mutableStateOf(listOf<ShopProduct>()) }
     var cart by remember { mutableStateOf(listOf<ShopProduct>()) }
     var isOwner by remember { mutableStateOf(false) }
+    var adminOrders by remember { mutableStateOf(listOf<AdminOrder>()) }
+
+    DisposableEffect(isOwner) {
+        if (isOwner) {
+            val registration = db.collection("orders")
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null) {
+                        adminOrders = snapshot.documents.map { doc ->
+                            AdminOrder(
+                                id = doc.id,
+                                customerName = doc.getString("customerName") ?: "Customer",
+                                phone = doc.getString("phone") ?: "",
+                                address = doc.getString("address") ?: "",
+                                total = doc.get("total")?.toString() ?: "0",
+                                status = doc.getString("status") ?: "Pending",
+                                paymentMethod = doc.getString("paymentMethod") ?: "COD"
+                            )
+                        }
+                    }
+                }
+            onDispose { registration.remove() }
+        } else {
+            adminOrders = emptyList()
+            onDispose { }
+        }
+    }
 
     // Firebase se products automatically load karein
     DisposableEffect(Unit) {
@@ -129,6 +165,11 @@ fun NexoraApp() {
             "admin" -> if (isOwner) {
                 OwnerDashboard(
                     products = products,
+                    orders = adminOrders,
+                    onUpdateOrder = { order, status ->
+                        db.collection("orders").document(order.id)
+                            .update("status", status)
+                    },
                     onAdd = { name, price, category ->
                         val data = hashMapOf(
                             "name" to name,
@@ -819,6 +860,8 @@ fun CustomerMessagesScreen() {
 @Composable
 fun OwnerDashboard(
     products: List<ShopProduct>,
+    orders: List<AdminOrder>,
+    onUpdateOrder: (AdminOrder, String) -> Unit,
     onAdd: (String, Double, String) -> Unit,
     onDelete: (ShopProduct) -> Unit,
     onLogout: () -> Unit
@@ -853,6 +896,29 @@ fun OwnerDashboard(
             fontWeight = FontWeight.Bold
         )
         Text("Owner: $OWNER_EMAIL", color = FreshGreen)
+        Spacer(Modifier.height(12.dp))
+        Text("Customer Orders (${orders.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
+        if (orders.isEmpty()) {
+            Text("Abhi koi customer order nahi hai.", color = Color.Gray)
+        } else {
+            LazyColumn(Modifier.heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(orders) { order ->
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Order #${order.id.takeLast(6)} • Rs. ${order.total}", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Text(order.customerName + " • " + order.phone)
+                            Text(order.address)
+                            Text("Payment: ${order.paymentMethod} • Status: ${order.status}", color = FreshGreen)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
+                                TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
+                                TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
