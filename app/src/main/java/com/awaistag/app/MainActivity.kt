@@ -30,9 +30,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 private const val OWNER_EMAIL = "okaleem38@gmail.com"
 
-private val DeepGreen = Color(0xFF126B3A)
-private val FreshGreen = Color(0xFF269B58)
-private val LightGreen = Color(0xFFEAF5ED)
+private val DeepGreen = Color(0xFFE85D04)
+private val FreshGreen = Color(0xFFFF7A1A)
+private val LightGreen = Color(0xFFFFEFE4)
 
 data class ShopCategory(val name: String, val icon: ImageVector)
 
@@ -483,7 +483,7 @@ fun ShoppingHome(
     }
 
     Scaffold(
-        containerColor = Color(0xFFF7FAF7),
+        containerColor = Color(0xFFFFF8F3),
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
                 listOf(
@@ -519,7 +519,7 @@ fun ShoppingHome(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.sp
                     )
-                    Text("Discover more. Live better.", color = Color(0xFFD6F1DF), fontSize = 12.sp)
+                    Text("Everything you love, all in one place.", color = Color(0xFFFFE5D2), fontSize = 12.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { onTab("Wishlist") }) {
@@ -535,7 +535,7 @@ fun ShoppingHome(
                 value = search,
                 onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                placeholder = { Text("Search products, brands and more") },
+                placeholder = { Text("Search products, categories and more") },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = DeepGreen) },
                 trailingIcon = {
                     if (search.isNotBlank()) {
@@ -750,14 +750,14 @@ fun ShoppingHome(
                                     Modifier.fillMaxWidth().padding(20.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("THE NEXORA EDIT", color = Color(0xFFC8F0D5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                                    Text("A better way\nto shop.", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
-                                    Text("Everyday finds, thoughtfully brought together.", color = Color(0xFFE1F3E6), fontSize = 13.sp)
+                                    Text("NEXORA DAILY DEALS", color = Color(0xFFFFD6BE), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text("Find your next\nfavourite thing.", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
+                                    Text("Explore fashion, tech, home, beauty and more.", color = Color(0xFFFFF0E7), fontSize = 13.sp)
                                     Button(
                                         onClick = { onTab("Categories") },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = DeepGreen)
                                     ) {
-                                        Text("Explore collection")
+                                        Text("Shop now")
                                         Spacer(Modifier.width(6.dp))
                                         Icon(Icons.Default.ArrowForward, null)
                                     }
@@ -824,7 +824,7 @@ fun ShoppingHome(
                             ) {
                                 Column {
                                     Text(
-                                        if (selectedCategory.isBlank()) "Picked for you" else selectedCategory,
+                                        if (selectedCategory.isBlank()) "Popular picks" else selectedCategory,
                                         color = DeepGreen,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 19.sp
@@ -876,8 +876,8 @@ fun ShoppingHome(
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
                                             Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                            Text("Rs. ${product.price}", color = Color(0xFF26332A), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                            Text("Available to order", color = Color.Gray, fontSize = 10.sp)
+                                            Text("Rs. ${product.price}", color = Color(0xFF33251D), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text("Ready to order", color = Color.Gray, fontSize = 10.sp)
                                         }
                                         Spacer(Modifier.width(5.dp))
                                         IconButton(onClick = { onAddCart(product) }) {
@@ -914,7 +914,7 @@ fun AccountMenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
     ) {
         Icon(icon, contentDescription = null, tint = DeepGreen)
         Spacer(Modifier.width(14.dp))
-        Text(label, modifier = Modifier.weight(1f), color = Color(0xFF26332A))
+        Text(label, modifier = Modifier.weight(1f), color = Color(0xFF33251D))
         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
     }
     HorizontalDivider(color = LightGreen)
@@ -956,7 +956,7 @@ fun CustomerMessagesScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFFFF8F3)).padding(16.dp)) {
         Text("Messages & Support", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
         Text("Nexora Customer Support", color = FreshGreen)
         if (user == null) {
@@ -968,7 +968,7 @@ fun CustomerMessagesScreen() {
                         Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
                             Column(Modifier.padding(10.dp)) {
                                 Text(if (message.sender == "customer") "You" else "Nexora Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(message.text, color = Color(0xFF26332A))
+                                Text(message.text, color = Color(0xFF33251D))
                             }
                         }
                     }
@@ -1253,7 +1253,7 @@ fun OwnerDashboard(
 
     Column(
         Modifier.fillMaxSize()
-            .background(Color(0xFFF7FAF7))
+            .background(Color(0xFFFFF8F3))
             .padding(16.dp)
     ) {
         Text(
