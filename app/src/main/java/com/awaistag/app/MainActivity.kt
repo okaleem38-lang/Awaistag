@@ -26,64 +26,110 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 
+private const val OWNER_EMAIL = "okaleem38@gmail.com"
+
 private val DeepGreen = Color(0xFF126B3A)
 private val FreshGreen = Color(0xFF269B58)
 private val LightGreen = Color(0xFFEAF5ED)
 
+data class ShopCategory(val name: String, val icon: ImageVector)
+
+data class ShopProduct(
+    val id: Int,
+    val name: String,
+    val price: Double,
+    val category: String
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            AwaistagApp()
-        }
+        setContent { AwaistagApp() }
     }
 }
 
-data class ShopCategory(
-    val name: String,
-    val icon: ImageVector
-)
-
 @Composable
 fun AwaistagApp() {
+    val auth = remember { FirebaseAuth.getInstance() }
     var page by remember { mutableStateOf("welcome") }
     var selectedCategory by remember { mutableStateOf("") }
+    var products by remember { mutableStateOf(listOf<ShopProduct>()) }
+    var cart by remember { mutableStateOf(listOf<ShopProduct>()) }
+    var isOwner by remember { mutableStateOf(false) }
 
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = DeepGreen,
-            secondary = FreshGreen,
-            background = Color(0xFFF7FAF7)
-        )
+        colorScheme = lightColorScheme(primary = DeepGreen, secondary = FreshGreen)
     ) {
         when (page) {
             "welcome" -> WelcomeScreen(
                 onSignup = { page = "signup" },
                 onLogin = { page = "login" },
-                onGuest = { page = "home" }
+                onGuest = {
+                    isOwner = false
+                    page = "home"
+                },
+                onAdmin = { page = "adminLogin" }
             )
 
-            "signup" -> AccountScreen(
-                title = "Create Your Account",
-                buttonText = "Sign Up",
+            "signup", "login", "adminLogin" -> AccountScreen(
+                title = when (page) {
+                    "signup" -> "Create Your Account"
+                    "adminLogin" -> "Owner Admin Login"
+                    else -> "Welcome Back"
+                },
+                buttonText = if (page == "signup") "Sign Up" else "Login",
                 onBack = { page = "welcome" },
-                onSuccess = { page = "home" }
+                onSuccess = {
+                    val email = auth.currentUser?.email.orEmpty()
+                    if (email.equals(OWNER_EMAIL, true)) {
+                        isOwner = true
+                        page = "admin"
+                    } else if (page != "adminLogin") {
+                        isOwner = false
+                        page = "home"
+                    } else {
+                        auth.signOut()
+                    }
+                }
             )
 
-            "login" -> AccountScreen(
-                title = "Welcome Back",
-                buttonText = "Login",
-                onBack = { page = "welcome" },
-                onSuccess = { page = "home" }
-            )
+            "admin" -> if (isOwner) {
+                OwnerDashboard(
+                    products = products,
+                    onAdd = { name, price, category ->
+                        products = products + ShopProduct(
+                            id = (products.maxOfOrNull { it.id } ?: 0) + 1,
+                            name = name,
+                            price = price,
+                            category = category
+                        )
+                    },
+                    onDelete = { product ->
+                        products = products.filterNot { it.id == product.id }
+                    },
+                    onLogout = {
+                        auth.signOut()
+                        isOwner = false
+                        page = "welcome"
+                    }
+                )
+            } else {
+                page = "welcome"
+            }
 
             else -> ShoppingHome(
+                page = page,
+                products = products,
+                cart = cart,
                 selectedCategory = selectedCategory,
-                onCategorySelected = {
+                onCategory = {
                     selectedCategory = it
+                    page = "Categories"
                 },
+                onTab = { page = it },
+                onAddCart = { cart = cart + it },
                 onLogout = {
-                    FirebaseAuth.getInstance().signOut()
+                    auth.signOut()
                     page = "welcome"
                 }
             )
@@ -95,89 +141,34 @@ fun AwaistagApp() {
 fun WelcomeScreen(
     onSignup: () -> Unit,
     onLogin: () -> Unit,
-    onGuest: () -> Unit
+    onGuest: () -> Unit,
+    onAdmin: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .padding(24.dp),
+        Modifier.fillMaxSize().background(Color.White).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            Icons.Default.ShoppingBag,
-            contentDescription = null,
-            tint = FreshGreen,
-            modifier = Modifier.size(76.dp)
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            "Awaistag",
-            fontSize = 38.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = DeepGreen
-        )
-
-        Text(
-            "Your Style. Your Choice.",
-            color = FreshGreen,
-            fontSize = 15.sp
-        )
-
-        Spacer(Modifier.height(35.dp))
-
-        Text(
-            "Welcome to Awaistag",
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold,
-            color = DeepGreen
-        )
-
-        Text(
-            "Discover products you love.",
-            color = Color.Gray
-        )
-
+        Icon(Icons.Default.ShoppingBag, null, tint = FreshGreen,
+            modifier = Modifier.size(76.dp))
+        Text("Awaistag", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold,
+            color = DeepGreen)
+        Text("Your Style. Your Choice.", color = FreshGreen)
         Spacer(Modifier.height(30.dp))
-
-        Button(
-            onClick = onSignup,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
-        ) {
+        Text("Welcome to Awaistag", fontSize = 23.sp,
+            fontWeight = FontWeight.Bold, color = DeepGreen)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onSignup, modifier = Modifier.fillMaxWidth()) {
             Text("Sign Up")
         }
-
-        Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = onLogin,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
-        ) {
+        OutlinedButton(onClick = onLogin, modifier = Modifier.fillMaxWidth()) {
             Text("Login")
         }
-
-        Spacer(Modifier.height(16.dp))
-
-        TextButton(onClick = onGuest) {
-            Text(
-                "Continue as Guest",
-                color = DeepGreen,
-                fontWeight = FontWeight.Bold
-            )
+        TextButton(onClick = onGuest) { Text("Continue as Guest") }
+        Spacer(Modifier.height(20.dp))
+        TextButton(onClick = onAdmin) {
+            Text("Owner Admin", color = DeepGreen)
         }
-
-        Spacer(Modifier.height(30.dp))
-
-        Text(
-            "A better way to shop.",
-            color = Color.Gray,
-            fontSize = 12.sp
-        )
     }
 }
 
@@ -192,77 +183,57 @@ fun AccountScreen(
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
-
     val auth = remember { FirebaseAuth.getInstance() }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .padding(24.dp),
+        Modifier.fillMaxSize().background(Color.White).padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            title,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold,
-            color = DeepGreen
-        )
-
+        Text(title, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+            color = DeepGreen)
         Spacer(Modifier.height(20.dp))
-
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email Address") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email
-            )
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            singleLine = true
         )
-
-        Spacer(Modifier.height(12.dp))
-
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true
         )
-
-        Spacer(Modifier.height(18.dp))
-
+        Spacer(Modifier.height(16.dp))
         Button(
             onClick = {
                 if (email.isBlank() || password.length < 6) {
-                    message = "Valid email aur kam az kam 6 characters ka password enter karein."
+                    message = "Valid email aur 6 characters ka password enter karein."
                 } else {
                     loading = true
-                    message = ""
-
                     val task = if (buttonText == "Sign Up") {
-                        auth.createUserWithEmailAndPassword(
-                            email.trim(),
-                            password
-                        )
+                        auth.createUserWithEmailAndPassword(email.trim(), password)
                     } else {
-                        auth.signInWithEmailAndPassword(
-                            email.trim(),
-                            password
-                        )
+                        auth.signInWithEmailAndPassword(email.trim(), password)
                     }
-
                     task.addOnCompleteListener { result ->
                         loading = false
-
                         if (result.isSuccessful) {
-                            onSuccess()
+                            if (buttonText == "Sign Up" &&
+                                !email.trim().equals(OWNER_EMAIL, true)) {
+                                onSuccess()
+                            } else if (buttonText != "Sign Up") {
+                                onSuccess()
+                            } else {
+                                message = "Owner account pehle se configured hona chahiye."
+                                auth.signOut()
+                            }
                         } else {
-                            message = result.exception?.localizedMessage
-                                ?: "Account request failed."
+                            message = result.exception?.localizedMessage ?: "Login failed"
                         }
                     }
                 }
@@ -272,20 +243,20 @@ fun AccountScreen(
         ) {
             Text(if (loading) "Please wait..." else buttonText)
         }
-
-        Spacer(Modifier.height(12.dp))
         Text(message, color = Color.Red)
-
-        TextButton(onClick = onBack) {
-            Text("Back", color = DeepGreen)
-        }
+        TextButton(onClick = onBack) { Text("Back") }
     }
 }
 
 @Composable
 fun ShoppingHome(
+    page: String,
+    products: List<ShopProduct>,
+    cart: List<ShopProduct>,
     selectedCategory: String,
-    onCategorySelected: (String) -> Unit,
+    onCategory: (String) -> Unit,
+    onTab: (String) -> Unit,
+    onAddCart: (ShopProduct) -> Unit,
     onLogout: () -> Unit
 ) {
     val categories = listOf(
@@ -302,236 +273,252 @@ fun ShoppingHome(
     )
 
     var search by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf("Home") }
 
     Scaffold(
         containerColor = Color(0xFFF7FAF7),
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
-                val tabs = listOf(
+                listOf(
                     "Home" to Icons.Default.Home,
                     "Categories" to Icons.Default.Category,
                     "Cart" to Icons.Default.ShoppingCart,
                     "Orders" to Icons.Default.Receipt,
                     "Account" to Icons.Default.Person
-                )
-
-                tabs.forEach { (name, icon) ->
+                ).forEach { (name, icon) ->
                     NavigationBarItem(
-                        selected = tab == name,
-                        onClick = {
-                            tab = name
-                        },
-                        icon = {
-                            Icon(icon, contentDescription = name)
-                        },
+                        selected = page == name,
+                        onClick = { onTab(name) },
+                        icon = { Icon(icon, name) },
                         label = { Text(name) }
                     )
                 }
             }
         }
     ) { padding ->
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(DeepGreen)
-                    .padding(16.dp),
+                Modifier.fillMaxWidth().background(DeepGreen).padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        "Awaistag",
-                        fontSize = 27.sp,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        "Your Style. Your Choice.",
-                        color = Color.White
-                    )
+                    Text("Awaistag", color = Color.White, fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("Your Style. Your Choice.", color = Color.White)
                 }
-
-                Icon(
-                    Icons.Default.ShoppingBag,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp)
-                )
+                Icon(Icons.Default.ShoppingBag, null, tint = Color.White)
             }
 
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
                 placeholder = { Text("Search products...") },
-                leadingIcon = {
-                    Icon(Icons.Default.Search, null)
-                },
-                shape = RoundedCornerShape(14.dp),
+                leadingIcon = { Icon(Icons.Default.Search, null) },
                 singleLine = true
             )
 
-            if (tab == "Account") {
-                Column(Modifier.padding(20.dp)) {
-                    Text(
-                        "My Account",
-                        color = DeepGreen,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = onLogout) {
-                        Text("Logout")
+            when (page) {
+                "Account" -> Column(Modifier.padding(20.dp)) {
+                    Text("My Account", fontSize = 23.sp, color = DeepGreen)
+                    TextButton(onClick = onLogout) { Text("Logout") }
+                }
+
+                "Cart" -> Column(Modifier.padding(16.dp)) {
+                    Text("My Cart (${cart.size})", fontSize = 22.sp,
+                        color = DeepGreen, fontWeight = FontWeight.Bold)
+                    cart.forEach {
+                        Text("${it.name} - ${it.price}")
                     }
+                    Text("Total: ${cart.sumOf { it.price }}",
+                        fontWeight = FontWeight.Bold)
+                    Text("Checkout integration coming next.")
                 }
-            } else if (tab == "Cart" || tab == "Orders") {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "$tab Coming Soon",
-                        color = DeepGreen,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                "Orders" -> Box(Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center) {
+                    Text("Your orders will appear here.")
                 }
-            } else {
-                Row(Modifier.fillMaxSize()) {
+
+                else -> Row(Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier
-                            .width(155.dp)
-                            .fillMaxHeight()
+                        Modifier.width(145.dp).fillMaxHeight()
                             .background(Color.White)
                     ) {
-                        Text(
-                            "CATEGORIES",
-                            color = DeepGreen,
+                        Text("CATEGORIES", color = DeepGreen,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(12.dp)
-                        )
-
+                            modifier = Modifier.padding(10.dp))
                         LazyColumn {
                             items(categories) { category ->
                                 Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            onCategorySelected(category.name)
-                                            tab = "Categories"
-                                        }
-                                        .background(
-                                            if (selectedCategory == category.name)
-                                                LightGreen
-                                            else Color.White
-                                        )
-                                        .padding(12.dp)
+                                    Modifier.fillMaxWidth().clickable {
+                                        onCategory(category.name)
+                                    }.background(
+                                        if (selectedCategory == category.name)
+                                            LightGreen else Color.White
+                                    ).padding(10.dp)
                                 ) {
-                                    Icon(
-                                        category.icon,
-                                        contentDescription = null,
-                                        tint = DeepGreen
-                                    )
-                                    Spacer(Modifier.height(5.dp))
-                                    Text(
-                                        category.name,
-                                        color = DeepGreen,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    Icon(category.icon, null, tint = DeepGreen)
+                                    Text(category.name, color = DeepGreen,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold)
                                 }
                                 HorizontalDivider(color = LightGreen)
                             }
                         }
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp)
+                    LazyColumn(
+                        Modifier.fillMaxSize().padding(10.dp)
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(
+                        item {
+                            Card(colors = CardDefaults.cardColors(
                                 containerColor = DeepGreen
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    "WELCOME TO AWAISTAG",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    "Discover Your Favourite Things",
-                                    color = Color.White,
-                                    fontSize = 21.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(
-                                    "Explore our collections.",
-                                    color = Color.White
-                                )
+                            )) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("WELCOME TO AWAISTAG",
+                                        color = Color.White)
+                                    Text("Discover Your Favourite Things",
+                                        color = Color.White, fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold)
+                                }
                             }
-                        }
-
-                        Spacer(Modifier.height(18.dp))
-
-                        Text(
-                            if (selectedCategory.isBlank())
-                                "Recommended For You"
-                            else selectedCategory,
-                            color = DeepGreen,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color.White
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                if (selectedCategory.isBlank()) "Recommended For You"
+                                else selectedCategory,
+                                color = DeepGreen, fontWeight = FontWeight.Bold
                             )
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                        }
+
+                        val filtered = products.filter {
+                            (selectedCategory.isBlank() ||
+                                it.category == selectedCategory) &&
+                                it.name.contains(search, true)
+                        }
+
+                        items(filtered) { product ->
+                            Card(
+                                Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White
+                                )
                             ) {
-                                Icon(
-                                    Icons.Default.Storefront,
-                                    contentDescription = null,
-                                    tint = FreshGreen,
-                                    modifier = Modifier.size(38.dp)
-                                )
-                                Text(
-                                    "Products Coming Soon",
-                                    color = DeepGreen,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column(Modifier.padding(14.dp)) {
+                                    Text(product.name, color = DeepGreen,
+                                        fontWeight = FontWeight.Bold)
+                                    Text("Rs. ${product.price}")
+                                    Button(onClick = { onAddCart(product) }) {
+                                        Text("Add to Cart")
+                                    }
+                                }
                             }
                         }
 
-                        Spacer(Modifier.height(18.dp))
-
-                        Text(
-                            "Trending Products",
-                            color = DeepGreen,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (filtered.isEmpty()) {
+                            item {
+                                Text("Products abhi available nahi hain.",
+                                    modifier = Modifier.padding(16.dp),
+                                    color = DeepGreen)
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun OwnerDashboard(
+    products: List<ShopProduct>,
+    onAdd: (String, Double, String) -> Unit,
+    onDelete: (ShopProduct) -> Unit,
+    onLogout: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Tech & Gadgets") }
+    val categories = listOf(
+        "Tech & Gadgets", "Fashion Studio", "Home & Decor",
+        "Beauty & Care", "Daily Essentials", "Sports & Fitness",
+        "Toys & Games", "Books & Stationery", "Auto Accessories", "Kids & Baby"
+    )
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)
+    ) {
+        Text("Awaistag Super Admin", fontSize = 25.sp,
+            color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Owner: $OWNER_EMAIL", color = FreshGreen)
+        Spacer(Modifier.height(16.dp))
+
+        OutlinedTextField(name, { name = it },
+            label = { Text("Product Name") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(price, { price = it },
+            label = { Text("Price (Rs.)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth())
+
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(category)
+            }
+            DropdownMenu(expanded, { expanded = false }) {
+                categories.forEach {
+                    DropdownMenuItem(
+                        text = { Text(it) },
+                        onClick = {
+                            category = it
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        Button(
+            onClick = {
+                val amount = price.toDoubleOrNull()
+                if (name.isNotBlank() && amount != null && amount > 0) {
+                    onAdd(name.trim(), amount, category)
+                    name = ""
+                    price = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Add Product")
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text("Products (${products.size})", fontWeight = FontWeight.Bold,
+            color = DeepGreen)
+
+        LazyColumn(Modifier.weight(1f)) {
+            items(products) { product ->
+                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(product.name, fontWeight = FontWeight.Bold)
+                            Text("Rs. ${product.price} • ${product.category}")
+                        }
+                        IconButton(onClick = { onDelete(product) }) {
+                            Icon(Icons.Default.Delete, "Delete",
+                                tint = Color.Red)
+                        }
+                    }
+                }
+            }
+        }
+
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+            Text("Logout")
         }
     }
 }
