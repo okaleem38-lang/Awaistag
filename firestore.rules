@@ -92,6 +92,24 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(["productId", "name", "price", "category", "quantity"])
+        && item.keys().hasOnly(["productId", "name", "price", "category", "quantity"])
+        && item.productId is string
+        && item.productId.size() > 0
+        && item.productId.size() <= 150
+        && item.name is string
+        && item.name.size() >= 2
+        && item.name.size() <= 100
+        && item.price is number
+        && item.price > 0
+        && item.price <= 100000000
+        && item.category is string
+        && item.category.size() <= 80
+        && item.quantity == 1;
+    }
+
     match /orders/{orderId} {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -117,6 +135,10 @@ service cloud.firestore {
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 50
+        && request.resource.data.items.all(item, isValidOrderItem(item))
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.userId is string
+        && request.resource.data.userId.size() > 0
         && request.resource.data.total is number
         && request.resource.data.total > 0
         && request.resource.data.total <= 100000000
