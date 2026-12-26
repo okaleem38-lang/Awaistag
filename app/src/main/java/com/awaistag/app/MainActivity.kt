@@ -40,7 +40,8 @@ data class ShopProduct(
     val id: String,
     val name: String,
     val price: Double,
-    val category: String
+    val category: String,
+    val stock: Int = 999
 )
 
 data class AdminOrder(
@@ -150,7 +151,8 @@ fun NexoraApp() {
                             id = document.id,
                             name = name,
                             price = price,
-                            category = category
+                            category = category,
+                            stock = (document.getLong("stock") ?: 999L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                         )
                     }
                 }
@@ -223,15 +225,22 @@ fun NexoraApp() {
                             .addOnSuccessListener { adminOperationMessage = "Order status updated to $status." }
                             .addOnFailureListener { error -> adminOperationMessage = "Order update failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
-                    onAdd = { name, price, category ->
+                    onAdd = { name, price, category, stock ->
                         val data = hashMapOf(
                             "name" to name,
                             "price" to price.toString(),
-                            "category" to category
+                            "category" to category,
+                            "stock" to stock
                         )
                         db.collection("products").add(data)
                             .addOnSuccessListener { adminOperationMessage = "Product added successfully." }
                             .addOnFailureListener { error -> adminOperationMessage = "Product add failed: ${error.localizedMessage ?: "Firebase error"}" }
+                    },
+                    onUpdateStock = { product, stock ->
+                        db.collection("products").document(product.id)
+                            .update("stock", stock)
+                            .addOnSuccessListener { adminOperationMessage = "Stock updated for ${product.name}." }
+                            .addOnFailureListener { error -> adminOperationMessage = "Stock update failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
                     onDelete = { product ->
                         db.collection("products")
@@ -261,7 +270,14 @@ fun NexoraApp() {
                     page = "Categories"
                 },
                 onTab = { page = it },
-                onAddCart = { cart = cart + it },
+                onAddCart = { product ->
+                    val latest = products.firstOrNull { it.id == product.id }
+                    when {
+                        latest == null -> adminOperationMessage = "Product ab available nahi."
+                        latest.stock <= cart.count { it.id == product.id } -> adminOperationMessage = "Is product ka available stock khatam hai."
+                        else -> cart = cart + latest
+                    }
+                },
                 onRemoveCart = { product -> cart = cart.toMutableList().also { it.remove(product) } },
                 onClearCart = { cart = emptyList() },
                 onProductViewed = { product ->
@@ -958,7 +974,7 @@ fun ShoppingHome(
                                             Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
                                             Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                             Text("Rs. ${product.price}", color = Color(0xFF26332A), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                            Text("Available to order", color = Color.Gray, fontSize = 10.sp)
+                                            Text(if (product.stock > 0) "In stock: ${product.stock}" else "Out of stock", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 10.sp)
                                         }
                                         Spacer(Modifier.width(5.dp))
                                         IconButton(onClick = {
@@ -989,8 +1005,8 @@ fun ShoppingHome(
                                         }) {
                                             Icon(Icons.Default.FavoriteBorder, "Add to wishlist", tint = DeepGreen)
                                         }
-                                        IconButton(onClick = { onAddCart(product) }) {
-                                            Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = DeepGreen)
+                                        IconButton(onClick = { onAddCart(product) }, enabled = product.stock > 0) {
+                                            Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = if (product.stock > 0) DeepGreen else Color.Gray)
                                         }
                                     }
                                 }
@@ -1337,12 +1353,15 @@ fun OwnerDashboard(
     operationMessage: String,
     onReplyMessage: (String, String, String) -> Unit,
     onUpdateOrder: (AdminOrder, String) -> Unit,
-    onAdd: (String, Double, String) -> Unit,
+    onAdd: (String, Double, String, Int) -> Unit,
+    onUpdateStock: (ShopProduct, Int) -> Unit,
     onDelete: (ShopProduct) -> Unit,
     onLogout: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var stock by remember { mutableStateOf("10") }
+    var stockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var category by remember { mutableStateOf("Tech & Gadgets") }
     var expanded by remember { mutableStateOf(false) }
     var replyDrafts by remember { mutableStateOf(mapOf<String, String>()) }
@@ -1452,6 +1471,15 @@ fun OwnerDashboard(
             modifier = Modifier.fillMaxWidth()
         )
 
+        OutlinedTextField(
+            value = stock,
+            onValueChange = { stock = it.filter(Char::isDigit).take(8) },
+            label = { Text("Stock quantity") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
         Box {
             OutlinedButton(onClick = { expanded = true }) {
                 Text(category)
@@ -1482,11 +1510,14 @@ fun OwnerDashboard(
                     replyFeedback = "Valid positive price enter karein."
                 } else if (category !in categories) {
                     replyFeedback = "Please valid category select karein."
+                } else if (stock.toIntOrNull() == null || stock.toInt() !in 0..10000000) {
+                    replyFeedback = "Stock 0 se 10,000,000 ke darmiyan enter karein."
                 } else {
                     replyFeedback = ""
-                    onAdd(name.trim(), amount, category)
+                    onAdd(name.trim(), amount, category, stock.toInt())
                     name = ""
                     price = ""
+                    stock = "10"
                 }
             },
             modifier = Modifier.fillMaxWidth()
@@ -1520,6 +1551,24 @@ fun OwnerDashboard(
                             Text(
                                 "Rs. ${product.price} • ${product.category}"
                             )
+                            Text("Stock: ${product.stock}", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = stockDrafts[product.id] ?: product.stock.toString(),
+                                onValueChange = { value -> stockDrafts = stockDrafts + (product.id to value.filter(Char::isDigit).take(8)) },
+                                label = { Text("Update stock") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            TextButton(onClick = {
+                                val updatedStock = (stockDrafts[product.id] ?: product.stock.toString()).toIntOrNull()
+                                if (updatedStock == null || updatedStock !in 0..10000000) {
+                                    replyFeedback = "Stock 0 se 10,000,000 ke darmiyan enter karein."
+                                } else {
+                                    onUpdateStock(product, updatedStock)
+                                    stockDrafts = stockDrafts - product.id
+                                }
+                            }) { Text("Save stock") }
                         }
 
                         IconButton(
