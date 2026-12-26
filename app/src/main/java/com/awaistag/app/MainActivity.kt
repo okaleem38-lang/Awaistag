@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -33,6 +34,9 @@ private const val OWNER_EMAIL = "okaleem38@gmail.com"
 private val DeepGreen = Color(0xFF126B3A)
 private val FreshGreen = Color(0xFF269B58)
 private val LightGreen = Color(0xFFEAF5ED)
+private val NexoraIvory = Color(0xFFF5F4EE)
+private val NexoraLime = Color(0xFFD7F078)
+private val NexoraMuted = Color(0xFF718078)
 
 data class ShopCategory(val name: String, val icon: ImageVector)
 
