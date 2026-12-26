@@ -175,7 +175,7 @@ fun NexoraApp() {
                 onLogin = { page = "login" },
                 onGuest = {
                     isOwner = false
-                    page = "home"
+                    page = "Home"
                 },
                 onAdmin = { page = "adminLogin" }
             )
@@ -608,22 +608,24 @@ fun ShoppingHome(
                 )
             }
 
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                placeholder = { Text("Search products, brands and more") },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = DeepGreen) },
-                trailingIcon = {
-                    if (search.isNotBlank()) {
-                        IconButton(onClick = { search = "" }) {
-                            Icon(Icons.Default.Close, "Clear search")
+            if (page == "Home") {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    placeholder = { Text("Search products, brands and more") },
+                    leadingIcon = { Icon(Icons.Default.Search, null, tint = DeepGreen) },
+                    trailingIcon = {
+                        if (search.isNotBlank()) {
+                            IconButton(onClick = { search = "" }) {
+                                Icon(Icons.Default.Close, "Clear search")
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large
-            )
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large
+                )
+            }
 
             when (page) {
                 "Account" -> LazyColumn(
@@ -820,7 +822,7 @@ fun ShoppingHome(
                     }
                 }
 
-                "Messages" -> CustomerMessagesScreen()
+                "Messages" -> CustomerMessagesScreen(onLogin = { onTab("login") })
 
                 "Wishlist" -> CustomerWishlistScreen(products = products, onAddCart = onAddCart)
 
@@ -1053,7 +1055,7 @@ fun AccountMenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-fun CustomerMessagesScreen() {
+fun CustomerMessagesScreen(onLogin: () -> Unit) {
     val user = FirebaseAuth.getInstance().currentUser
     val db = remember { FirebaseFirestore.getInstance() }
     var draft by remember { mutableStateOf("") }
@@ -1088,11 +1090,25 @@ fun CustomerMessagesScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7FAF7)).padding(16.dp)) {
-        Text("Messages & Support", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        Text("Nexora Customer Support", color = FreshGreen)
+    Column(Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp)) {
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).background(NexoraLime, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.SupportAgent, null, tint = NexoraLime, modifier = Modifier.size(27.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("Nexora Support", fontSize = 19.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Chat directly with the store admin", color = Color(0xFFDCE8E1), fontSize = 12.sp)
+                }
+            }
+        }
         if (user == null) {
-            Text("Support messages ke liye pehle login karein.", modifier = Modifier.padding(top = 16.dp))
+            Spacer(Modifier.height(18.dp))
+            Text("Sign in to message the Nexora admin.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+            Text("Ask about products, orders or delivery. The store owner will reply here.", color = NexoraMuted, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Login to start chat") }
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
                 items(messages) { message ->
@@ -1110,7 +1126,7 @@ fun CustomerMessagesScreen() {
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Apna sawal likhein...") },
+                placeholder = { Text("Message Nexora admin...") },
                 trailingIcon = {
                     IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
                         val textToSend = draft.trim()
