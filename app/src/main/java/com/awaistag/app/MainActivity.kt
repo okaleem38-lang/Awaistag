@@ -672,6 +672,7 @@ fun ShoppingHome(
     var search by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("Recommended") }
     var sortExpanded by remember { mutableStateOf(false) }
+    var selectedProduct by remember { mutableStateOf<ShopProduct?>(null) }
     
     var wishlistFeedback by remember { mutableStateOf("") }
     var checkoutName by remember { mutableStateOf("") }
@@ -847,6 +848,55 @@ fun ShoppingHome(
             }
 
             when (page) {
+                "Product Details" -> {
+                    val product = selectedProduct
+                    if (product == null) {
+                        Column(Modifier.fillMaxSize().padding(20.dp)) {
+                            Text("Product unavailable", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Button(onClick = { onTab("Shop") }) { Text("Back to shop") }
+                        }
+                    } else {
+                        LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item {
+                                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = LightGreen)) {
+                                    Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(76.dp))
+                                    }
+                                }
+                            }
+                            item {
+                                Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(product.name, color = DeepGreen, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                Text("Rs. ${product.price}", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text(if (product.stock > 0) "In stock: ${product.stock}" else "Currently unavailable", color = if (product.stock > 0) FreshGreen else Color.Red)
+                                Text("Product details", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("Availability and stock are based on the latest Nexora store listing.", color = NexoraMuted)
+                            }
+                            item {
+                                Button(onClick = { onAddCart(product) }, enabled = product.stock > 0, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.AddShoppingCart, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Add to Cart")
+                                }
+                                OutlinedButton(onClick = {
+                                    val user = firebaseAuth.currentUser
+                                    if (user == null) wishlistFeedback = "Wishlist ke liye login karein."
+                                    else firestore.collection("wishlists").document(user.uid).collection("items").document(product.id)
+                                        .set(hashMapOf("productId" to product.id, "name" to product.name, "price" to product.price, "category" to product.category, "savedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                                        .addOnSuccessListener { wishlistFeedback = "Wishlist mein save ho gaya." }
+                                        .addOnFailureListener { wishlistFeedback = "Wishlist save nahi hui. Firebase rules check karein." }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.FavoriteBorder, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Add to Wishlist")
+                                }
+                                Text(wishlistFeedback, color = FreshGreen, fontSize = 12.sp)
+                                TextButton(onClick = { onTab("Shop") }) { Text("Continue shopping") }
+                            }
+                        }
+                    }
+                }
+
                 "Account" -> LazyColumn(
                     Modifier.fillMaxSize().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1219,7 +1269,11 @@ fun ShoppingHome(
                             items(filtered) { product ->
                                 Card(
                                     Modifier.fillMaxWidth()
-                                        .clickable { onProductViewed(product) },
+                                        .clickable {
+                                            selectedProduct = product
+                                            onProductViewed(product)
+                                            onTab("Product Details")
+                                        },
                                     shape = RoundedCornerShape(22.dp),
                                     colors = CardDefaults.cardColors(containerColor = Color.White),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
