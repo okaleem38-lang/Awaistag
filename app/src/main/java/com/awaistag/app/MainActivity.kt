@@ -921,14 +921,27 @@ fun ShoppingHome(
                     item {
                         Text("My Cart (${cart.size})", fontSize = 22.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
                     }
-                    items(cart) { product ->
+                    items(cart.distinctBy { it.id }) { product ->
+                        val quantity = cart.count { it.id == product.id }
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
-                                    Text("Rs. ${product.price}")
+                                    Text("Rs. ${product.price} each")
+                                    Text("Subtotal: Rs. ${product.price * quantity}", color = DeepGreen, fontWeight = FontWeight.SemiBold)
                                 }
-                                TextButton(onClick = { onRemoveCart(product) }) { Text("Remove") }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { onRemoveCart(product) }) {
+                                        Icon(Icons.Default.Remove, contentDescription = "Decrease quantity")
+                                    }
+                                    Text(quantity.toString(), fontWeight = FontWeight.Bold)
+                                    IconButton(
+                                        onClick = { onAddCart(product) },
+                                        enabled = quantity < (products.firstOrNull { it.id == product.id }?.stock ?: 0)
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = "Increase quantity")
+                                    }
+                                }
                             }
                         }
                     }
