@@ -12,7 +12,12 @@
           "package_name": "com.awaistag.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "763831173041-7oac3eks6t299nd1qf56ku6og0jfg8ul.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDReJOgMm0spz8j1FaDmnwdySXElJZBOxQ"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "763831173041-7oac3eks6t299nd1qf56ku6og0jfg8ul.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
