@@ -79,11 +79,23 @@ fun NexoraApp() {
     val auth = remember { FirebaseAuth.getInstance() }
     val db = remember { FirebaseFirestore.getInstance() }
 
-    var page by remember { mutableStateOf("welcome") }
+    val initialUser = auth.currentUser
+    val initialOwner = initialUser?.email.equals(OWNER_EMAIL, ignoreCase = true)
+    var isOwner by remember {
+        mutableStateOf(initialOwner && initialUser?.isEmailVerified == true)
+    }
+    var page by remember {
+        mutableStateOf(
+            when {
+                initialOwner && initialUser?.isEmailVerified == true -> "admin"
+                initialUser != null && !initialOwner -> "home"
+                else -> "welcome"
+            }
+        )
+    }
     var selectedCategory by remember { mutableStateOf("") }
     var products by remember { mutableStateOf(listOf<ShopProduct>()) }
     var cart by remember { mutableStateOf(listOf<ShopProduct>()) }
-    var isOwner by remember { mutableStateOf(false) }
     var adminOrders by remember { mutableStateOf(listOf<AdminOrder>()) }
     var adminMessages by remember { mutableStateOf(listOf<SupportMessage>()) }
     var adminOperationMessage by remember { mutableStateOf("") }
