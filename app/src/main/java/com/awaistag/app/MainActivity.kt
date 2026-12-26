@@ -2,8 +2,11 @@
 package com.awaistag.app
 
 import android.os.Bundle
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +31,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
 
 private const val OWNER_EMAIL = "okaleem38@gmail.com"
@@ -385,8 +391,43 @@ fun AccountScreen(
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var verificationPending by remember { mutableStateOf(false) }
+    var moreOptionsExpanded by remember { mutableStateOf(false) }
 
     val auth = remember { FirebaseAuth.getInstance() }
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val googleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(com.google.android.gms.common.api.ApiException::class.java)
+                val idToken = account.idToken
+                if (idToken.isNullOrBlank()) {
+                    message = "Google ID token nahi mila. Firebase Google provider aur Web Client ID configure karein."
+                } else {
+                    loading = true
+                    val credential = com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)
+                    auth.signInWithCredential(credential).addOnCompleteListener { signIn ->
+                        loading = false
+                        if (signIn.isSuccessful && !auth.currentUser?.email.equals(OWNER_EMAIL, true)) {
+                            onSuccess()
+                        } else if (signIn.isSuccessful) {
+                            auth.signOut()
+                            message = "Owner account ke liye Owner Admin Login use karein."
+                        } else {
+                            message = "Google login failed: ${signIn.exception?.localizedMessage ?: "Firebase error"}"
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                message = "Google sign-in fail hua: ${error.localizedMessage ?: "Please try again"}"
+            }
+        } else {
+            message = "Google sign-in cancel hua."
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(NexoraIvory).padding(24.dp),
@@ -486,6 +527,36 @@ fun AccountScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (loading) "Please wait..." else buttonText)
+        }
+
+        if (title == "Welcome Back" && !verificationPending) {
+            TextButton(onClick = { moreOptionsExpanded = !moreOptionsExpanded }, modifier = Modifier.fillMaxWidth(), enabled = !loading) {
+                Text(if (moreOptionsExpanded) "Hide more options" else "More options")
+            }
+            if (moreOptionsExpanded) {
+                OutlinedButton(
+                    onClick = {
+                        val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+                        if (activity == null) {
+                            message = "Google sign-in is unavailable on this screen."
+                        } else if (id == 0) {
+                            message = "Google setup pending: Firebase Console mein Google provider enable karke updated google-services.json add karein."
+                        } else {
+                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                .requestEmail()
+                                .requestIdToken(context.getString(id))
+                                .build()
+                            googleLauncher.launch(GoogleSignIn.getClient(activity, options).signInIntent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !loading
+                ) {
+                    Icon(Icons.Default.AccountCircle, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Continue with Google")
+                }
+            }
         }
 
         if (title == "Owner Admin Login" && !verificationPending) {
@@ -744,7 +815,8 @@ fun ShoppingHome(
                                 Spacer(Modifier.width(12.dp))
                                 Column {
                                     Text("My Nexora Account", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                    Text("Welcome to Nexora", color = Color.White)
+                                    Text(FirebaseAuth.getInstance().currentUser?.displayName ?: "Welcome to Nexora", color = Color.White)
+                                    Text(FirebaseAuth.getInstance().currentUser?.email ?: "Customer account", color = Color(0xFFDCEBDD), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -766,6 +838,7 @@ fun ShoppingHome(
                     item {
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column {
+                                AccountMenuRow("My Profile", Icons.Default.Person) { onTab("My Profile") }
                                 AccountMenuRow("My Orders", Icons.Default.Receipt) { onTab("Orders") }
                                 AccountMenuRow("Messages & Customer Support", Icons.Default.Chat) { onTab("Messages") }
                                 AccountMenuRow("My Cart", Icons.Default.ShoppingCart) { onTab("Cart") }
@@ -922,6 +995,8 @@ fun ShoppingHome(
                 }
 
                 "Messages" -> CustomerMessagesScreen(onLogin = { onTab("login") })
+
+                "My Profile" -> CustomerProfileScreen()
 
                 "Wishlist" -> CustomerWishlistScreen(products = products, onAddCart = onAddCart)
 
@@ -1294,6 +1369,58 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
                 }
             }
             Text(status, color = Color.Gray, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+fun CustomerProfileScreen() {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var name by remember { mutableStateOf(user?.displayName ?: "") }
+    var phone by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(user?.uid) {
+        if (user != null) db.collection("customers").document(user.uid).get()
+            .addOnSuccessListener { doc ->
+                name = doc.getString("name") ?: user.displayName ?: ""
+                phone = doc.getString("phone") ?: ""
+            }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("My Profile", fontSize = 25.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.AccountCircle, null, tint = Color.White, modifier = Modifier.size(64.dp))
+                    Text(name.ifBlank { "Nexora Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(user?.email ?: "Guest account", color = Color.White, fontSize = 13.sp)
+                }
+            }
+        }
+        item {
+            Text("Personal information", color = DeepGreen, fontWeight = FontWeight.Bold)
+            OutlinedTextField(name, { name = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = user?.email ?: "", onValueChange = {}, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), enabled = false, singleLine = true)
+            OutlinedTextField(phone, { phone = it }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+            Button(enabled = user != null && !saving, onClick = {
+                if (name.trim().length < 2) message = "Name kam az kam 2 characters ka hona chahiye."
+                else {
+                    saving = true
+                    db.collection("customers").document(user!!.uid).set(
+                        hashMapOf("name" to name.trim(), "email" to (user.email ?: ""), "phone" to phone.trim()),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    ).addOnSuccessListener { saving = false; message = "Profile save ho gaya." }
+                        .addOnFailureListener { error -> saving = false; message = "Profile save nahi hua: ${error.localizedMessage ?: "Firebase rules check karein"}" }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving..." else "Save Profile") }
+            Text(message, color = FreshGreen)
+        }
+        item {
+            Text("Orders, wishlist, address book, vouchers, payment details aur support Account tab mein milenge.", color = NexoraMuted, fontSize = 13.sp)
         }
     }
 }
