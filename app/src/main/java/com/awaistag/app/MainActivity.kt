@@ -209,7 +209,7 @@ fun NexoraApp() {
                 onBack = { page = "welcome" },
                 onSuccess = {
                     val email = auth.currentUser?.email.orEmpty()
-                    if (email.equals(OWNER_EMAIL, true)) {
+                    if (auth.currentUser?.uid == OWNER_UID) {
                         isOwner = true
                         page = "admin"
                     } else if (page != "adminLogin") {
