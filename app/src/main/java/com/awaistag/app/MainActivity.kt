@@ -195,10 +195,6 @@ fun NexoraApp() {
             "welcome" -> WelcomeScreen(
                 onSignup = { page = "signup" },
                 onLogin = { page = "login" },
-                onGuest = {
-                    isOwner = false
-                    page = "Home"
-                },
                 onAdmin = { page = "adminLogin" }
             )
 
@@ -338,7 +334,6 @@ fun NexoraApp() {
 fun WelcomeScreen(
     onSignup: () -> Unit,
     onLogin: () -> Unit,
-    onGuest: () -> Unit,
     onAdmin: () -> Unit
 ) {
     Box(Modifier.fillMaxSize().background(NexoraIvory).padding(22.dp), contentAlignment = Alignment.Center) {
@@ -373,7 +368,6 @@ fun WelcomeScreen(
             OutlinedButton(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepGreen)) {
                 Text("Login", fontWeight = FontWeight.SemiBold)
             }
-            TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) { Text("Continue as guest", color = DeepGreen, fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) { Text("Owner admin", color = NexoraMuted, fontSize = 12.sp) }
         }
     }
@@ -723,13 +717,13 @@ fun ShoppingHome(
                 listOf(
                     "Home" to Icons.Default.Home,
                     "Messages" to Icons.Default.Chat,
+                    "Shop" to Icons.Default.Storefront,
                     "Cart" to Icons.Default.ShoppingCart,
-                    "Orders" to Icons.Default.Receipt,
                     "Account" to Icons.Default.Person
                 ).forEach { (name, icon) ->
                     NavigationBarItem(
-                        selected = page == name,
-                        onClick = { onTab(name) },
+                        selected = page == name || (name == "Shop" && page == "Categories"),
+                        onClick = { onTab(if (name == "Shop") "Categories" else name) },
                         icon = { Icon(icon, name) },
                         label = { Text(name) }
                     )
@@ -1397,7 +1391,7 @@ fun CustomerProfileScreen() {
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.AccountCircle, null, tint = Color.White, modifier = Modifier.size(64.dp))
                     Text(name.ifBlank { "Nexora Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(user?.email ?: "Guest account", color = Color.White, fontSize = 13.sp)
+                    Text(user?.email ?: "Customer account", color = Color.White, fontSize = 13.sp)
                 }
             }
         }
@@ -1511,7 +1505,7 @@ fun CustomerSettingsScreen(onLogout: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Settings & Privacy", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        Text("Account: ${user?.email ?: "Guest"}")
+        Text("Account: ${user?.email ?: "Not signed in"}")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Order updates notifications", modifier = Modifier.weight(1f))
             Switch(checked = notifications, onCheckedChange = { checked ->
