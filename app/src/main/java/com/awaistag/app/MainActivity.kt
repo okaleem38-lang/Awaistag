@@ -815,8 +815,7 @@ fun ShoppingHome(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("NEXORA PICKS", color = Color(0xFFB64B16), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                            Text("Everyday finds.
-Fresh deals.", color = DeepGreen, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Everyday finds.\nFresh deals.", color = DeepGreen, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
                             Text("Explore the latest products in store", color = NexoraMuted, fontSize = 11.sp)
                         }
                         Button(
