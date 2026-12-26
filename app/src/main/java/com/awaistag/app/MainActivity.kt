@@ -143,9 +143,11 @@ fun NexoraApp() {
                         val priceValue = document.get("price")
                         val price = when (priceValue) {
                             is Number -> priceValue.toDouble()
-                            is String -> priceValue.toDoubleOrNull() ?: 0.0
-                            else -> 0.0
+                            is String -> priceValue.toDoubleOrNull() ?: return@mapNotNull null
+                            else -> return@mapNotNull null
                         }
+                        // Ignore malformed Firestore products so invalid prices cannot enter cart totals.
+                        if (!price.isFinite() || price <= 0.0) return@mapNotNull null
 
                         ShopProduct(
                             id = document.id,
