@@ -65,9 +65,31 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    function isValidWishlistItem(productId) {
+      return request.resource.data.keys().hasAll([
+          "productId", "name", "price", "category", "savedAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "productId", "name", "price", "category", "savedAt"
+        ])
+        && request.resource.data.productId == productId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.price <= 100000000
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 80
+        && request.resource.data.savedAt is timestamp;
+    }
+
     match /wishlists/{userId}/items/{productId} {
-      allow read, create, update, delete: if signedIn()
-        && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && isValidWishlistItem(productId);
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
     match /orders/{orderId} {
@@ -81,6 +103,8 @@ service cloud.firestore {
           "userId", "userEmail", "customerName", "phone", "address",
           "items", "total", "status", "paymentMethod", "createdAt"
         ])
+        && request.resource.data.userEmail is string
+        && request.resource.data.userEmail.size() <= 254
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 100
@@ -94,7 +118,8 @@ service cloud.firestore {
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 50
         && request.resource.data.total is number
-        && request.resource.data.total >= 0
+        && request.resource.data.total > 0
+        && request.resource.data.total <= 100000000
         && request.resource.data.status == "Pending"
         && request.resource.data.paymentMethod == "Cash on Delivery";
       allow read: if isOwner()
