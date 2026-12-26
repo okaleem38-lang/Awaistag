@@ -7,7 +7,7 @@ service cloud.firestore {
 
     function isOwner() {
       return signedIn()
-        && request.auth.token.email == "okaleem38@gmail.com"
+        && request.auth.uid == "Jfp0Q5VOdKRPXBMmLNE1OZNpVP03"
         && request.auth.token.email_verified == true;
     }
 
