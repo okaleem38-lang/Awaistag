@@ -495,6 +495,7 @@ fun ShoppingHome(
     var checkoutAddress by remember { mutableStateOf("") }
     var checkoutMessage by remember { mutableStateOf("") }
     var placingOrder by remember { mutableStateOf(false) }
+    var checkoutOrderId by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
     var orderSummaries by remember { mutableStateOf(listOf<String>()) }
     var orderLoadMessage by remember { mutableStateOf("") }
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
@@ -737,16 +738,32 @@ fun ShoppingHome(
                                         "paymentMethod" to "Cash on Delivery",
                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                     )
-                                    firestore.collection("orders").add(orderData)
+                                    firestore.collection("orders").document(checkoutOrderId).set(orderData)
                                         .addOnSuccessListener {
                                             placingOrder = false
+                                            checkoutOrderId = java.util.UUID.randomUUID().toString()
                                             checkoutMessage = "Order submit ho gaya. My Orders mein status dekhein."
                                             onClearCart()
                                             onTab("Orders")
                                         }
                                         .addOnFailureListener { error ->
-                                            placingOrder = false
-                                            checkoutMessage = error.localizedMessage ?: "Order submit nahi ho saka."
+                                            // Network response lost ho sakta hai jab order Firestore mein save ho chuka ho.
+                                            firestore.collection("orders").document(checkoutOrderId).get()
+                                                .addOnSuccessListener { existingOrder ->
+                                                    placingOrder = false
+                                                    if (existingOrder.exists() && existingOrder.getString("userId") == user.uid) {
+                                                        checkoutOrderId = java.util.UUID.randomUUID().toString()
+                                                        checkoutMessage = "Order pehle hi submit ho chuka hai. My Orders mein status dekhein."
+                                                        onClearCart()
+                                                        onTab("Orders")
+                                                    } else {
+                                                        checkoutMessage = error.localizedMessage ?: "Order submit nahi ho saka. Dobara try karein."
+                                                    }
+                                                }
+                                                .addOnFailureListener { checkError ->
+                                                    placingOrder = false
+                                                    checkoutMessage = "Order status verify nahi ho saka. My Orders check karein; foran dobara order submit na karein."
+                                                }
                                         }
                                 }
                             },
