@@ -36,6 +36,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
 
 private const val OWNER_EMAIL = "okaleem38@gmail.com"
+private const val OWNER_UID = "Jfp0Q5VOdKRPXBMmLNE1OZNpVP03"
 
 private val DeepGreen = Color(0xFF126B3A)
 private val FreshGreen = Color(0xFF269B58)
@@ -86,7 +87,7 @@ fun NexoraApp() {
     val db = remember { FirebaseFirestore.getInstance() }
 
     val initialUser = auth.currentUser
-    val initialOwner = initialUser?.email.equals(OWNER_EMAIL, ignoreCase = true)
+    val initialOwner = initialUser?.uid == OWNER_UID
     var isOwner by remember {
         mutableStateOf(initialOwner && initialUser?.isEmailVerified == true)
     }
@@ -405,7 +406,7 @@ fun AccountScreen(
                     val credential = com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)
                     auth.signInWithCredential(credential).addOnCompleteListener { signIn ->
                         loading = false
-                        if (signIn.isSuccessful && !auth.currentUser?.email.equals(OWNER_EMAIL, true)) {
+                        if (signIn.isSuccessful && auth.currentUser?.uid != OWNER_UID) {
                             onSuccess()
                         } else if (signIn.isSuccessful) {
                             auth.signOut()
@@ -479,7 +480,7 @@ fun AccountScreen(
 
                         if (result.isSuccessful) {
                             val currentUser = auth.currentUser
-                            val ownerAccount = currentUser?.email.equals(OWNER_EMAIL, true)
+                            val ownerAccount = currentUser?.uid == OWNER_UID
 
                             if (buttonText == "Sign Up") {
                                 if (ownerAccount) {
