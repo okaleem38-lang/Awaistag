@@ -670,6 +670,8 @@ fun ShoppingHome(
     )
 
     var search by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf("Recommended") }
+    var sortExpanded by remember { mutableStateOf(false) }
     
     var wishlistFeedback by remember { mutableStateOf("") }
     var checkoutName by remember { mutableStateOf("") }
@@ -1071,9 +1073,15 @@ fun ShoppingHome(
                 "Recently Viewed" -> CustomerRecentlyViewedScreen(products = products, onAddCart = onAddCart)
 
                 else -> {
-                    val filtered = products.filter {
+                    val matchingProducts = products.filter {
                         (selectedCategory.isBlank() || it.category == selectedCategory) &&
                             it.name.contains(search, true)
+                    }
+                    val filtered = when (sortMode) {
+                        "Price: Low to High" -> matchingProducts.sortedBy { it.price }
+                        "Price: High to Low" -> matchingProducts.sortedByDescending { it.price }
+                        "Name: A to Z" -> matchingProducts.sortedBy { it.name.lowercase() }
+                        else -> matchingProducts
                     }
 
                     LazyColumn(
@@ -1171,8 +1179,23 @@ fun ShoppingHome(
                                     )
                                     Text("${filtered.size} products to explore", color = Color.Gray, fontSize = 12.sp)
                                 }
-                                Icon(Icons.Default.Tune, null, tint = FreshGreen)
+                                Box {
+                                    OutlinedButton(onClick = { sortExpanded = true }) {
+                                        Icon(Icons.Default.Sort, null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Sort")
+                                    }
+                                    DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                                        listOf("Recommended", "Price: Low to High", "Price: High to Low", "Name: A to Z").forEach { option ->
+                                            DropdownMenuItem(text = { Text(option) }, onClick = {
+                                                sortMode = option
+                                                sortExpanded = false
+                                            })
+                                        }
+                                    }
+                                }
                             }
+                            Text("Sort: " + sortMode, color = NexoraMuted, fontSize = 11.sp)
                         }
 
                         if (filtered.isEmpty()) {
