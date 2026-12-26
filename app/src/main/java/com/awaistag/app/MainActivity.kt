@@ -253,6 +253,7 @@ fun NexoraApp() {
             else -> ShoppingHome(
                 page = page,
                 products = products,
+                productLoadError = productLoadError,
                 cart = cart,
                 selectedCategory = selectedCategory,
                 onCategory = {
@@ -462,6 +463,7 @@ fun AccountScreen(
 fun ShoppingHome(
     page: String,
     products: List<ShopProduct>,
+    productLoadError: String,
     cart: List<ShopProduct>,
     selectedCategory: String,
     onCategory: (String) -> Unit,
@@ -486,6 +488,7 @@ fun ShoppingHome(
     )
 
     var search by remember { mutableStateOf("") }
+    
     var wishlistFeedback by remember { mutableStateOf("") }
     var checkoutName by remember { mutableStateOf("") }
     var checkoutPhone by remember { mutableStateOf("") }
