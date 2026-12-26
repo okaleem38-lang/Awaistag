@@ -458,8 +458,12 @@ fun AccountScreen(
                                 onSuccess()
                             }
                         } else {
-                            message = result.exception?.localizedMessage
-                                ?: "Login failed"
+                            val authError = result.exception as? com.google.firebase.auth.FirebaseAuthException
+                            message = if (authError != null) {
+                                "Firebase error ${authError.errorCode}: ${authError.localizedMessage ?: "Login failed"}"
+                            } else {
+                                result.exception?.localizedMessage ?: "Login failed"
+                            }
                         }
                     }
                 }
@@ -468,6 +472,35 @@ fun AccountScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (loading) "Please wait..." else buttonText)
+        }
+
+        if (title == "Owner Admin Login" && !verificationPending) {
+            TextButton(
+                enabled = !loading,
+                onClick = {
+                    if (!email.trim().equals(OWNER_EMAIL, ignoreCase = true)) {
+                        message = "Password reset ke liye owner email enter karein."
+                    } else {
+                        loading = true
+                        auth.sendPasswordResetEmail(email.trim())
+                            .addOnCompleteListener { reset ->
+                                loading = false
+                                message = if (reset.isSuccessful) {
+                                    "Isi Nexora Firebase project se password reset email bhej di gayi hai. Latest email ka link use karein."
+                                } else {
+                                    val authError = reset.exception as? com.google.firebase.auth.FirebaseAuthException
+                                    if (authError != null) {
+                                        "Password reset error ${authError.errorCode}: ${authError.localizedMessage ?: "Firebase error"}"
+                                    } else {
+                                        "Password reset nahi hui: ${reset.exception?.localizedMessage ?: "Firebase error"}"
+                                    }
+                                }
+                            }
+                    }
+                }
+            ) {
+                Text("Forgot Password?")
+            }
         }
 
         Text(message, color = if (message.contains("bhej di") || message.contains("Verification email")) DeepGreen else Color.Red)
