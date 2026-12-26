@@ -1126,7 +1126,9 @@ fun ShoppingHome(
                 else -> {
                     val matchingProducts = products.filter {
                         (selectedCategory.isBlank() || it.category == selectedCategory) &&
-                            it.name.contains(search, true)
+                            (search.isBlank() ||
+                                it.name.contains(search.trim(), true) ||
+                                it.category.contains(search.trim(), true))
                     }
                     val filtered = when (sortMode) {
                         "Price: Low to High" -> matchingProducts.sortedBy { it.price }
