@@ -684,8 +684,12 @@ fun ShoppingHome(
                                     checkoutMessage = "Order place karne ke liye pehle Login karein."
                                 } else if (cart.isEmpty()) {
                                     checkoutMessage = "Aapka cart khaali hai."
-                                } else if (checkoutName.isBlank() || checkoutPhone.isBlank() || checkoutAddress.isBlank()) {
-                                    checkoutMessage = "Name, phone aur address fill karein."
+                                } else if (checkoutName.trim().length < 2 || checkoutName.trim().length > 80) {
+                                    checkoutMessage = "Name kam az kam 2 aur zyada se zyada 80 characters ka hona chahiye."
+                                } else if (checkoutPhone.filter { it.isDigit() }.length !in 7..15) {
+                                    checkoutMessage = "Valid phone number enter karein (7 se 15 digits)."
+                                } else if (checkoutAddress.trim().length < 8 || checkoutAddress.trim().length > 300) {
+                                    checkoutMessage = "Complete address 8 se 300 characters mein enter karein."
                                 } else {
                                     placingOrder = true
                                     checkoutMessage = ""
