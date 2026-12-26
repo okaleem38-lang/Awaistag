@@ -81,6 +81,7 @@ fun NexoraApp() {
     var isOwner by remember { mutableStateOf(false) }
     var adminOrders by remember { mutableStateOf(listOf<AdminOrder>()) }
     var adminMessages by remember { mutableStateOf(listOf<SupportMessage>()) }
+    var adminOperationMessage by remember { mutableStateOf("") }
 
     DisposableEffect(isOwner) {
         if (isOwner) {
@@ -198,6 +199,7 @@ fun NexoraApp() {
                     products = products,
                     orders = adminOrders,
                     messages = adminMessages,
+                    operationMessage = adminOperationMessage,
                     onReplyMessage = { userId, userEmail, reply ->
                         db.collection("messages").add(hashMapOf(
                             "userId" to userId,
@@ -205,11 +207,17 @@ fun NexoraApp() {
                             "text" to reply,
                             "sender" to "support",
                             "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-                        ))
+                        )).addOnSuccessListener {
+                            adminOperationMessage = "Support reply sent."
+                        }.addOnFailureListener { error ->
+                            adminOperationMessage = "Reply failed: ${error.localizedMessage ?: "Firebase error"}"
+                        }
                     },
                     onUpdateOrder = { order, status ->
                         db.collection("orders").document(order.id)
                             .update("status", status)
+                            .addOnSuccessListener { adminOperationMessage = "Order status updated to $status." }
+                            .addOnFailureListener { error -> adminOperationMessage = "Order update failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
                     onAdd = { name, price, category ->
                         val data = hashMapOf(
@@ -218,11 +226,15 @@ fun NexoraApp() {
                             "category" to category
                         )
                         db.collection("products").add(data)
+                            .addOnSuccessListener { adminOperationMessage = "Product added successfully." }
+                            .addOnFailureListener { error -> adminOperationMessage = "Product add failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
                     onDelete = { product ->
                         db.collection("products")
                             .document(product.id)
                             .delete()
+                            .addOnSuccessListener { adminOperationMessage = "Product deleted." }
+                            .addOnFailureListener { error -> adminOperationMessage = "Product delete failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
                     onLogout = {
                         auth.signOut()
@@ -1294,6 +1306,7 @@ fun OwnerDashboard(
     products: List<ShopProduct>,
     orders: List<AdminOrder>,
     messages: List<SupportMessage>,
+    operationMessage: String,
     onReplyMessage: (String, String, String) -> Unit,
     onUpdateOrder: (AdminOrder, String) -> Unit,
     onAdd: (String, Double, String) -> Unit,
@@ -1332,6 +1345,9 @@ fun OwnerDashboard(
             fontWeight = FontWeight.Bold
         )
         Text("Owner: $OWNER_EMAIL", color = FreshGreen)
+        if (operationMessage.isNotBlank()) {
+            Text(operationMessage, color = if (operationMessage.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(12.dp))
         Text("Customer Orders (${orders.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
         if (orders.isEmpty()) {
