@@ -321,44 +321,40 @@ fun WelcomeScreen(
     onGuest: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    Column(
-        Modifier.fillMaxSize().background(Color.White).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            Icons.Default.ShoppingBag,
-            null,
-            tint = FreshGreen,
-            modifier = Modifier.size(76.dp)
-        )
-        Text(
-            "Nexora",
-            fontSize = 38.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = DeepGreen
-        )
-        Text("Your Style. Your Choice.", color = FreshGreen)
-        Spacer(Modifier.height(30.dp))
-        Text(
-            "Welcome to Nexora",
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold,
-            color = DeepGreen
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onSignup, modifier = Modifier.fillMaxWidth()) {
-            Text("Sign Up")
-        }
-        OutlinedButton(onClick = onLogin, modifier = Modifier.fillMaxWidth()) {
-            Text("Login")
-        }
-        TextButton(onClick = onGuest) {
-            Text("Continue as Guest")
-        }
-        Spacer(Modifier.height(20.dp))
-        TextButton(onClick = onAdmin) {
-            Text("Owner Admin", color = DeepGreen)
+    Box(Modifier.fillMaxSize().background(NexoraIvory).padding(22.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).background(NexoraLime, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(27.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("NEXORA", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("THE EVERYDAY MARKET", color = NexoraMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("CURATED FOR EVERY DAY", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                    Text("Find your\nnext favourite.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Good finds. Simple shopping. All in one place.", color = Color(0xFFE3EDE7), fontSize = 14.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.AutoAwesome, null, tint = NexoraLime)
+                        Spacer(Modifier.width(8.dp))
+                        Text("A fresh way to discover everyday essentials", color = Color.White, fontSize = 11.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Button(onClick = onSignup, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = DeepGreen, contentColor = Color.White)) {
+                Text("Create account", fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepGreen)) {
+                Text("Login", fontWeight = FontWeight.SemiBold)
+            }
+            TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) { Text("Continue as guest", color = DeepGreen, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) { Text("Owner admin", color = NexoraMuted, fontSize = 12.sp) }
         }
     }
 }
@@ -378,7 +374,7 @@ fun AccountScreen(
     val auth = remember { FirebaseAuth.getInstance() }
 
     Column(
-        Modifier.fillMaxSize().background(Color.White).padding(24.dp),
+        Modifier.fillMaxSize().background(NexoraIvory).padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -551,9 +547,9 @@ fun ShoppingHome(
     }
 
     Scaffold(
-        containerColor = Color(0xFFF7FAF7),
+        containerColor = NexoraIvory,
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = Color.White, contentColor = DeepGreen) {
                 listOf(
                     "Home" to Icons.Default.Home,
                     "Messages" to Icons.Default.Chat,
@@ -587,7 +583,7 @@ fun ShoppingHome(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.sp
                     )
-                    Text("Discover more. Live better.", color = Color(0xFFD6F1DF), fontSize = 12.sp)
+                    Text("GOOD FINDS. GREAT EVERYDAY.", color = NexoraLime, fontSize = 10.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { onTab("Wishlist") }) {
@@ -853,19 +849,19 @@ fun ShoppingHome(
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.extraLarge,
+                                shape = RoundedCornerShape(28.dp),
                                 colors = CardDefaults.cardColors(containerColor = DeepGreen)
                             ) {
                                 Column(
                                     Modifier.fillMaxWidth().padding(20.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("THE NEXORA EDIT", color = Color(0xFFC8F0D5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                                    Text("A better way\nto shop.", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
-                                    Text("Everyday finds, thoughtfully brought together.", color = Color(0xFFE1F3E6), fontSize = 13.sp)
+                                    Text("THE NEXORA EDIT", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text("Good finds.\nGreat everyday.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp)
+                                    Text("Discover useful things, chosen for everyday living.", color = Color(0xFFE1F3E6), fontSize = 13.sp)
                                     Button(
                                         onClick = { onTab("Categories") },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = DeepGreen)
+                                        colors = ButtonDefaults.buttonColors(containerColor = NexoraLime, contentColor = DeepGreen)
                                     ) {
                                         Text("Explore collection")
                                         Spacer(Modifier.width(6.dp))
@@ -967,7 +963,7 @@ fun ShoppingHome(
                                 Card(
                                     Modifier.fillMaxWidth()
                                         .clickable { onProductViewed(product) },
-                                    shape = MaterialTheme.shapes.large,
+                                    shape = RoundedCornerShape(22.dp),
                                     colors = CardDefaults.cardColors(containerColor = Color.White),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                                 ) {
