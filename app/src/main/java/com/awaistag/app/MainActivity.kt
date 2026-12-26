@@ -152,7 +152,7 @@ fun NexoraApp() {
                             name = name,
                             price = price,
                             category = category,
-                            stock = (document.getLong("stock") ?: 999L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            stock = (document.getLong("stock") ?: 0L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                         )
                     }
                 }
@@ -730,6 +730,11 @@ fun ShoppingHome(
                                     checkoutMessage = "Valid phone number enter karein (7 se 15 digits)."
                                 } else if (checkoutAddress.trim().length < 8 || checkoutAddress.trim().length > 300) {
                                     checkoutMessage = "Complete address 8 se 300 characters mein enter karein."
+                                } else if (cart.groupingBy { it.id }.eachCount().any { (id, quantity) ->
+                                        val available = products.firstOrNull { it.id == id }?.stock ?: 0
+                                        quantity > available
+                                    }) {
+                                    checkoutMessage = "Cart mein kisi product ka stock kam ho gaya hai. Cart refresh karke quantity check karein."
                                 } else {
                                     placingOrder = true
                                     checkoutMessage = ""
