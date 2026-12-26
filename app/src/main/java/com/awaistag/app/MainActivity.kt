@@ -82,6 +82,7 @@ fun NexoraApp() {
     var adminOrders by remember { mutableStateOf(listOf<AdminOrder>()) }
     var adminMessages by remember { mutableStateOf(listOf<SupportMessage>()) }
     var adminOperationMessage by remember { mutableStateOf("") }
+    var productLoadError by remember { mutableStateOf("") }
 
     DisposableEffect(isOwner) {
         if (isOwner) {
@@ -131,7 +132,10 @@ fun NexoraApp() {
     DisposableEffect(Unit) {
         val registration = db.collection("products")
             .addSnapshotListener { snapshot, error ->
-                if (error == null && snapshot != null) {
+                if (error != null) {
+                    productLoadError = "Products load nahi huay: ${error.localizedMessage ?: "Firebase error"}"
+                } else if (snapshot != null) {
+                    productLoadError = ""
                     products = snapshot.documents.mapNotNull { document ->
                         val name = document.getString("name") ?: return@mapNotNull null
                         val category = document.getString("category") ?: ""
@@ -1448,7 +1452,14 @@ fun OwnerDashboard(
         Button(
             onClick = {
                 val amount = price.toDoubleOrNull()
-                if (name.isNotBlank() && amount != null && amount > 0) {
+                if (name.trim().length !in 2..100) {
+                    replyFeedback = "Product name 2 se 100 characters ka hona chahiye."
+                } else if (amount == null || !amount.isFinite() || amount <= 0) {
+                    replyFeedback = "Valid positive price enter karein."
+                } else if (category !in categories) {
+                    replyFeedback = "Please valid category select karein."
+                } else {
+                    replyFeedback = ""
                     onAdd(name.trim(), amount, category)
                     name = ""
                     price = ""
