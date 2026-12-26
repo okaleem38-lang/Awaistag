@@ -791,6 +791,60 @@ fun ShoppingHome(
                 )
             }
 
+            if (page == "Home") {
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFFFF6A16)).padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("✓ Safe ordering", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("•", color = Color.White)
+                    Text("Fast updates", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("•", color = Color.White)
+                    Text("Customer support", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8D9))
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("NEXORA PICKS", color = Color(0xFFB64B16), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("Everyday finds.
+Fresh deals.", color = DeepGreen, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Explore the latest products in store", color = NexoraMuted, fontSize = 11.sp)
+                        }
+                        Button(
+                            onClick = { onTab("Categories") },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6A16), contentColor = Color.White),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("Shop now") }
+                    }
+                }
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("COLLECT & SAVE", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Discover active offers and vouchers", color = NexoraMuted, fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { onTab("Vouchers") }) { Text("View offers", color = Color(0xFFE65B25)) }
+                    }
+                }
+            }
+
             when (page) {
                 "Account" -> LazyColumn(
                     Modifier.fillMaxSize().padding(16.dp),
