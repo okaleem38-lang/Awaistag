@@ -370,6 +370,7 @@ fun AccountScreen(
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+    var verificationPending by remember { mutableStateOf(false) }
 
     val auth = remember { FirebaseAuth.getInstance() }
 
@@ -442,17 +443,16 @@ fun AccountScreen(
                                 auth.signOut()
                                 message = "Owner Admin ke liye authorized owner account zaroori hai."
                             } else if (ownerAccount && currentUser?.isEmailVerified != true) {
+                                verificationPending = true
                                 currentUser?.sendEmailVerification()
                                     ?.addOnCompleteListener { verification ->
-                                        auth.signOut()
                                         message = if (verification.isSuccessful) {
-                                            "Owner email verify karne ke liye verification email bheji gayi hai. Email verify karke dobara login karein."
+                                            "Verification email bhej di gayi hai. Inbox/Spam check karein, link open karein, phir neeche 'I've verified' dabayein."
                                         } else {
-                                            "Email verification send nahi hui: ${verification.exception?.localizedMessage ?: "Firebase error"}"
+                                            "Email send nahi hui: ${verification.exception?.localizedMessage ?: "Firebase error"}. Resend button try karein."
                                         }
                                     } ?: run {
-                                        auth.signOut()
-                                        message = "Email verification status check nahi ho saka. Dobara login karein."
+                                        message = "Verification status check nahi ho saka. Resend button try karein."
                                     }
                             } else {
                                 onSuccess()
@@ -470,8 +470,60 @@ fun AccountScreen(
             Text(if (loading) "Please wait..." else buttonText)
         }
 
-        Text(message, color = Color.Red)
-        TextButton(onClick = onBack) {
+        Text(message, color = if (message.contains("bhej di") || message.contains("Verification email")) DeepGreen else Color.Red)
+
+        if (verificationPending) {
+            OutlinedButton(
+                onClick = {
+                    val user = auth.currentUser
+                    if (user == null) {
+                        message = "Session expire ho gaya. Dobara Owner Login karein."
+                    } else {
+                        loading = true
+                        user.sendEmailVerification().addOnCompleteListener { result ->
+                            loading = false
+                            message = if (result.isSuccessful) {
+                                "Nayi verification email bhej di gayi hai. Inbox aur Spam check karein."
+                            } else {
+                                "Resend failed: ${result.exception?.localizedMessage ?: "Firebase error"}"
+                            }
+                        }
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Resend Verification Email")
+            }
+            Button(
+                onClick = {
+                    val user = auth.currentUser
+                    if (user == null) {
+                        message = "Session expire ho gaya. Dobara Owner Login karein."
+                    } else {
+                        loading = true
+                        user.reload().addOnCompleteListener { result ->
+                            loading = false
+                            if (result.isSuccessful && auth.currentUser?.isEmailVerified == true) {
+                                verificationPending = false
+                                onSuccess()
+                            } else {
+                                message = "Email abhi verify nahi hui. Email ka link open karke phir try karein."
+                            }
+                        }
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("I've Verified — Continue")
+            }
+        }
+
+        TextButton(onClick = {
+            if (verificationPending) auth.signOut()
+            onBack()
+        }) {
             Text("Back")
         }
     }
