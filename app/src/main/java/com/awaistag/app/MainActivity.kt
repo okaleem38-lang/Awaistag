@@ -275,7 +275,9 @@ fun NexoraApp() {
                     selectedCategory = it
                     page = "Categories"
                 },
-                onTab = { page = it },
+                onTab = { destination ->
+                    page = if (destination == "login") "login" else destination
+                },
                 onAddCart = { product ->
                     val latest = products.firstOrNull { it.id == product.id }
                     when {
