@@ -576,6 +576,10 @@ fun ShoppingHome(
                 }
             }
 
+            if (productLoadError.isNotBlank()) {
+                Text(productLoadError, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), color = Color.Red, fontSize = 12.sp)
+            }
+
             if (wishlistFeedback.isNotBlank()) {
                 Text(
                     wishlistFeedback,
