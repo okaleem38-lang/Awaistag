@@ -871,6 +871,13 @@ fun ShoppingHome(
                                 }
                             }
                             item {
+                                if (product.imageUrl.isNotBlank()) {
+                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(230.dp))
+                                } else {
+                                    Box(Modifier.fillMaxWidth().height(180.dp).background(LightGreen, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(64.dp))
+                                    }
+                                }
                                 Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text(product.name, color = DeepGreen, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                 Text("Rs. ${product.price}", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -976,7 +983,8 @@ fun ShoppingHome(
                                         products.take(6).forEach { product ->
                                             Column(Modifier.width(118.dp).clickable { selectedProduct = product; onProductViewed(product); onTab("Product Details") }) {
                                                 Box(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFFF2F2F2), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                                                    Icon(Icons.Default.ShoppingBag, null, tint = Color.LightGray, modifier = Modifier.size(42.dp))
+                                                    if (product.imageUrl.isNotBlank()) AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
+                                                    else Icon(Icons.Default.ShoppingBag, null, tint = Color.LightGray, modifier = Modifier.size(42.dp))
                                                 }
                                                 Text(product.name, maxLines = 2, fontSize = 12.sp, color = Color.DarkGray)
                                                 Text("Rs. ${product.price}", color = Color(0xFFE34B61), fontWeight = FontWeight.Bold, fontSize = 14.sp)
