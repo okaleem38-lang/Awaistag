@@ -745,27 +745,31 @@ fun ShoppingHome(
             Row(
                 Modifier.fillMaxWidth()
                     .background(DeepGreen)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        "NEXORA",
-                        color = Color.White,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 2.sp
-                    )
-                    Text("GOOD FINDS. GREAT EVERYDAY.", color = NexoraLime, fontSize = 10.sp)
+                Surface(
+                    modifier = Modifier.size(38.dp).clickable { onTab("Home") },
+                    shape = RoundedCornerShape(12.dp),
+                    color = NexoraLime
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("N", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onTab("Wishlist") }) {
-                        Icon(Icons.Default.FavoriteBorder, "Wishlist", tint = Color.White)
-                    }
-                    IconButton(onClick = { onTab("Cart") }) {
-                        Icon(Icons.Default.ShoppingBag, "Cart", tint = Color.White)
-                    }
+                Column(
+                    modifier = Modifier.weight(1f).clickable { onTab("Home") },
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("NEXORA", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                    Text("EVERYDAY MARKET", color = Color(0xFFD8EBDD), fontSize = 8.sp, letterSpacing = 1.sp)
+                }
+                IconButton(onClick = { onTab("Wishlist") }) {
+                    Icon(Icons.Default.FavoriteBorder, "Wishlist", tint = Color.White)
+                }
+                IconButton(onClick = { onTab("Cart") }) {
+                    Icon(Icons.Default.ShoppingBag, "Cart", tint = Color.White)
                 }
             }
 
@@ -786,8 +790,8 @@ fun ShoppingHome(
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    placeholder = { Text("Search products, brands and more") },
+                    modifier = Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 12.dp, vertical = 3.dp),
+                    placeholder = { Text("Search products and more", fontSize = 13.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, null, tint = DeepGreen) },
                     trailingIcon = {
                         if (search.isNotBlank()) {
