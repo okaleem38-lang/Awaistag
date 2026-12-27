@@ -864,26 +864,60 @@ fun ShoppingHome(
                     } else {
                         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             item {
-                                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = LightGreen)) {
-                                    Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(76.dp))
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    TextButton(onClick = { onTab("Shop") }) {
+                                        Icon(Icons.Default.ArrowBack, null)
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("Back to shop")
+                                    }
+                                    Text("NEXORA PRODUCT", color = FreshGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                }
+                                Card(
+                                    Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(22.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxWidth().height(270.dp).background(LightGreen),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (product.imageUrl.isNotBlank()) {
+                                            AsyncImage(
+                                                model = product.imageUrl,
+                                                contentDescription = product.name,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        } else {
+                                            Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(76.dp))
+                                        }
                                     }
                                 }
                             }
                             item {
-                                if (product.imageUrl.isNotBlank()) {
-                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(230.dp))
-                                } else {
-                                    Box(Modifier.fillMaxWidth().height(180.dp).background(LightGreen, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(64.dp))
-                                    }
+                                Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(product.name, color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Rs. ${product.price}", color = Color(0xFFE65B25), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        if (product.stock > 0) "Available • ${product.stock} in stock" else "Currently unavailable",
+                                        color = if (product.stock > 0) FreshGreen else Color.Red,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    )
+                                    Text("Cash on Delivery", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                                Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(product.name, color = DeepGreen, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                                Text("Rs. ${product.price}", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Text(if (product.stock > 0) "In stock: ${product.stock}" else "Currently unavailable", color = if (product.stock > 0) FreshGreen else Color.Red)
-                                Text("Product details", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("Availability and stock are based on the latest Nexora store listing.", color = NexoraMuted)
+                                Divider(color = Color(0xFFE7ECE8))
+                                Text("Product information", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("Category: ${product.category.ifBlank { "General" }}", color = NexoraMuted, fontSize = 13.sp)
+                                Text("Stock availability is updated from the Nexora seller listing. Order payment is currently Cash on Delivery.", color = NexoraMuted, fontSize = 12.sp)
                             }
                             item {
                                 Button(onClick = { onAddCart(product) }, enabled = product.stock > 0, modifier = Modifier.fillMaxWidth()) {
