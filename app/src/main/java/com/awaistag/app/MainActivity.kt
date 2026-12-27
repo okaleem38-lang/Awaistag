@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,7 +53,8 @@ data class ShopProduct(
     val name: String,
     val price: Double,
     val category: String,
-    val stock: Int = 999
+    val stock: Int = 999,
+    val imageUrl: String = ""
 )
 
 data class AdminOrder(
@@ -177,7 +179,8 @@ fun NexoraApp() {
                             name = name,
                             price = price,
                             category = category,
-                            stock = (document.getLong("stock") ?: 0L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            stock = (document.getLong("stock") ?: 0L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            imageUrl = document.getString("imageUrl") ?: ""
                         )
                     }
                 }
@@ -1439,6 +1442,7 @@ fun SellerCenterScreen() {
     var productPrice by remember { mutableStateOf("") }
     var productCategory by remember { mutableStateOf("Tech & Gadgets") }
     var productStock by remember { mutableStateOf("10") }
+    var productImageUrl by remember { mutableStateOf("") }
     var sellerProducts by remember { mutableStateOf(listOf<ShopProduct>()) }
 
     DisposableEffect(user?.uid) {
@@ -1462,7 +1466,7 @@ fun SellerCenterScreen() {
                         sellerProducts = snapshot.documents.mapNotNull { doc ->
                             val name = doc.getString("name") ?: return@mapNotNull null
                             val price = (doc.get("price") as? Number)?.toDouble() ?: return@mapNotNull null
-                            ShopProduct(doc.id, name, price, doc.getString("category") ?: "", (doc.getLong("stock") ?: 0L).toInt())
+                            ShopProduct(doc.id, name, price, doc.getString("category") ?: "", (doc.getLong("stock") ?: 0L).toInt(), doc.getString("imageUrl") ?: "")
                         }
                     }
                 }
@@ -1494,6 +1498,7 @@ fun SellerCenterScreen() {
                 OutlinedTextField(productPrice, { productPrice = it.filter { c -> c.isDigit() || c == '.' }.take(12) }, label = { Text("Price (Rs.)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 OutlinedTextField(productCategory, { productCategory = it.take(80) }, label = { Text("Category") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(productStock, { productStock = it.filter(Char::isDigit).take(8) }, label = { Text("Stock quantity") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(productImageUrl, { productImageUrl = it.take(1000) }, label = { Text("Product image URL (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 Button(
                     enabled = !submitting,
                     modifier = Modifier.fillMaxWidth(),
@@ -1505,15 +1510,18 @@ fun SellerCenterScreen() {
                             feedback = "Product name, valid price, category aur stock enter karein."
                         } else {
                             submitting = true
+                            val image = productImageUrl.trim()
+                            if (image.isNotEmpty() && !image.startsWith("https://")) { feedback = "Image URL https:// se start hona chahiye."; return@Button }
                             val data = hashMapOf<String, Any>(
                                 "name" to productName.trim(), "price" to price,
                                 "category" to productCategory.trim(), "stock" to stock,
+                                "imageUrl" to image,
                                 "sellerId" to user.uid, "shopName" to shopName,
                                 "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                             )
                             db.collection("products").add(data)
                                 .addOnSuccessListener {
-                                    submitting = false; productName = ""; productPrice = ""
+                                    submitting = false; productName = ""; productPrice = ""; productImageUrl = ""
                                     feedback = "Product successfully add ho gaya."
                                 }
                                 .addOnFailureListener { submitting = false; feedback = "Product add nahi hua: ${it.localizedMessage}" }
@@ -1528,6 +1536,7 @@ fun SellerCenterScreen() {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
+                            if (product.imageUrl.isNotBlank()) AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(120.dp))
                             Text(product.name, fontWeight = FontWeight.Bold, color = DeepGreen)
                             Text("Rs. ${product.price} • ${product.category}")
                             Text("Stock: ${product.stock}", color = NexoraMuted)
