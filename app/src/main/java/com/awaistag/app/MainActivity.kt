@@ -901,23 +901,28 @@ fun ShoppingHome(
                 }
 
                 "Account" -> LazyColumn(
-                    Modifier.fillMaxSize().background(Color(0xFFF4F4F7)),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F6)),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    contentPadding = PaddingValues(bottom = 18.dp)
                 ) {
                     item {
                         Row(
-                            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 16.dp),
+                            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 17.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(44.dp).background(LightGreen, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.AccountCircle, null, tint = DeepGreen, modifier = Modifier.size(34.dp))
+                                Box(Modifier.size(48.dp).background(LightGreen, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.AccountCircle, null, tint = DeepGreen, modifier = Modifier.size(38.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column {
-                                    Text(FirebaseAuth.getInstance().currentUser?.displayName ?: "Nexora Customer", fontSize = 20.sp, color = Color(0xFF171717), fontWeight = FontWeight.Bold)
+                                    Text(
+                                        FirebaseAuth.getInstance().currentUser?.displayName
+                                            ?: FirebaseAuth.getInstance().currentUser?.email?.substringBefore("@")
+                                            ?: "Nexora Customer",
+                                        fontSize = 20.sp, color = Color(0xFF171717), fontWeight = FontWeight.Bold
+                                    )
                                     Text(FirebaseAuth.getInstance().currentUser?.email ?: "Welcome to Nexora", color = Color.Gray, fontSize = 12.sp)
                                 }
                             }
@@ -928,35 +933,35 @@ fun ShoppingHome(
                     }
                     item {
                         Row(
-                            Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(25.dp)
+                            Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 13.dp),
+                            horizontalArrangement = Arrangement.spacedBy(17.dp)
                         ) {
-                            AccountShortcut("Nexora Deals", Icons.Default.LocalOffer) { onTab("Vouchers") }
-                            AccountShortcut("Daily Picks", Icons.Default.CardGiftcard) { onTab("Shop") }
-                            AccountShortcut("Jump to Shop", Icons.Default.Storefront) { onTab("Categories") }
-                            AccountShortcut("Pay Utilities", Icons.Default.Receipt) { onTab("Payment Methods") }
+                            MarketplaceAccountShortcut("Nexora Deals", Icons.Default.LocalOffer) { onTab("Vouchers") }
+                            MarketplaceAccountShortcut("Daily Picks", Icons.Default.CardGiftcard) { onTab("Shop") }
+                            MarketplaceAccountShortcut("Nexora Shop", Icons.Default.Storefront) { onTab("Categories") }
+                            MarketplaceAccountShortcut("Pay Utilities", Icons.Default.Receipt) { onTab("Payment Methods") }
                         }
                     }
                     item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(16.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("My Orders", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     TextButton(onClick = { onTab("Orders") }) { Text("View All Orders  ›", color = Color.Gray) }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    AccountShortcut("To Pay", Icons.Default.Payment) { onTab("Orders") }
-                                    AccountShortcut("To Ship", Icons.Default.Inventory2) { onTab("Orders") }
-                                    AccountShortcut("To Receive", Icons.Default.LocalShipping) { onTab("Orders") }
-                                    AccountShortcut("To Review", Icons.Default.StarOutline) { onTab("Orders") }
-                                    AccountShortcut("Returns", Icons.Default.AssignmentReturn) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("To Pay", Icons.Default.AccountBalanceWallet) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("To Ship", Icons.Default.Inventory2) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("To Receive", Icons.Default.LocalShipping) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("To Review", Icons.Default.ChatBubbleOutline) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("Returns", Icons.Default.AssignmentReturn) { onTab("Orders") }
                                 }
                             }
                         }
                     }
                     item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(16.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
+                            Column(Modifier.padding(14.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("Recently Viewed", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     TextButton(onClick = { onTab("Recently Viewed") }) { Text("View More  ›", color = Color.Gray) }
@@ -964,10 +969,10 @@ fun ShoppingHome(
                                 if (products.isEmpty()) {
                                     Text("Products yahan nazar aayenge jab store mein add honge.", color = Color.Gray, fontSize = 12.sp)
                                 } else {
-                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                                         products.take(6).forEach { product ->
                                             Column(Modifier.width(118.dp).clickable { selectedProduct = product; onProductViewed(product); onTab("Product Details") }) {
-                                                Box(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFFF2F2F2), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                                Box(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFFF2F2F2), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                                     Icon(Icons.Default.ShoppingBag, null, tint = Color.LightGray, modifier = Modifier.size(42.dp))
                                                 }
                                                 Text(product.name, maxLines = 2, fontSize = 12.sp, color = Color.DarkGray)
@@ -980,44 +985,44 @@ fun ShoppingHome(
                         }
                     }
                     item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text("Nexora Wallet", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
+                            Column(Modifier.padding(15.dp)) {
+                                Text("Nexora Wallet  ◉", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(12.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(10.dp)).padding(12.dp)) {
-                                        Text("Wallet balance", color = Color.Gray, fontSize = 12.sp)
+                                    Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(11.dp)).padding(12.dp)) {
+                                        Text("Nexora Wallet", color = Color.Gray, fontSize = 12.sp)
                                         Text("Not available yet", color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
                                     }
-                                    Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(10.dp)).padding(12.dp)) {
-                                        Text("Payment options", color = Color.Gray, fontSize = 12.sp)
+                                    Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(11.dp)).padding(12.dp)) {
+                                        Text("Payment Options", color = Color.Gray, fontSize = 12.sp)
                                         Text("Cash on Delivery", color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
-                                TextButton(onClick = { onTab("Payment Methods") }) { Text("View payment methods") }
+                                TextButton(onClick = { onTab("Payment Methods") }) { Text("View payment options") }
                             }
                         }
                     }
                     item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(vertical = 6.dp)) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    AccountShortcut("My Messages", Icons.Default.Email) { onTab("Messages") }
-                                    AccountShortcut("Nexora Picks", Icons.Default.Star) { onTab("Shop") }
-                                    AccountShortcut("Pickup Points", Icons.Default.Place) { onTab("Address Book") }
-                                    AccountShortcut("Seller Center", Icons.Default.Storefront) { onTab("Seller Center") }
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
+                            Column(Modifier.padding(vertical = 7.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    MarketplaceAccountShortcut("My Messages", Icons.Default.Email) { onTab("Messages") }
+                                    MarketplaceAccountShortcut("Nexora Picks", Icons.Default.Star) { onTab("Shop") }
+                                    MarketplaceAccountShortcut("Pickup Points", Icons.Default.Place) { onTab("Address Book") }
+                                    MarketplaceAccountShortcut("Seller Center", Icons.Default.Storefront) { onTab("Seller Center") }
                                 }
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    AccountShortcut("Help Centre", Icons.Default.Help) { onTab("Messages") }
-                                    AccountShortcut("Customer Care", Icons.Default.SupportAgent) { onTab("Messages") }
-                                    AccountShortcut("My Reviews", Icons.Default.RateReview) { onTab("Orders") }
-                                    AccountShortcut("Buy More", Icons.Default.ShoppingCart) { onTab("Shop") }
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    MarketplaceAccountShortcut("Help Centre", Icons.Default.Help) { onTab("Messages") }
+                                    MarketplaceAccountShortcut("Customer Care", Icons.Default.SupportAgent) { onTab("Messages") }
+                                    MarketplaceAccountShortcut("My Reviews", Icons.Default.RateReview) { onTab("Orders") }
+                                    MarketplaceAccountShortcut("Buy More", Icons.Default.ShoppingCart) { onTab("Shop") }
                                 }
                             }
                         }
                     }
                     item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
                             Column {
                                 AccountMenuRow("My Profile", Icons.Default.Person) { onTab("My Profile") }
                                 AccountMenuRow("Become a Seller", Icons.Default.Storefront) { onTab("Seller Center") }
@@ -1513,6 +1518,24 @@ fun SellerCenterScreen() {
             ) { Text(if (submitting) "Submitting..." else if (status == "Pending" || status == "Approved") "Application submitted" else "Apply to become a seller") }
             Text(feedback, color = if (feedback.contains("submit ho gayi")) DeepGreen else Color.Red, fontSize = 12.sp)
         }
+    }
+}
+
+
+@Composable
+fun MarketplaceAccountShortcut(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(66.dp).clickable(onClick = onClick).padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            Modifier.size(43.dp).background(Color(0xFFFF6A16), RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(25.dp))
+        }
+        Text(label, fontSize = 10.sp, color = Color(0xFF252525), maxLines = 2, lineHeight = 12.sp)
     }
 }
 
