@@ -939,6 +939,7 @@ fun ShoppingHome(
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column {
                                 AccountMenuRow("My Profile", Icons.Default.Person) { onTab("My Profile") }
+                                AccountMenuRow("Become a Seller", Icons.Default.Storefront) { onTab("Seller Center") }
                                 AccountMenuRow("My Orders", Icons.Default.Receipt) { onTab("Orders") }
                                 AccountMenuRow("Messages & Customer Support", Icons.Default.Chat) { onTab("Messages") }
                                 AccountMenuRow("My Cart", Icons.Default.ShoppingCart) { onTab("Cart") }
@@ -1122,6 +1123,8 @@ fun ShoppingHome(
                 "Payment Methods" -> CustomerPaymentInfoScreen()
 
                 "Recently Viewed" -> CustomerRecentlyViewedScreen(products = products, onAddCart = onAddCart)
+
+                "Seller Center" -> SellerCenterScreen()
 
                 else -> {
                     val matchingProducts = products.filter {
@@ -1339,6 +1342,104 @@ fun ShoppingHome(
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+fun SellerCenterScreen() {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var shopName by remember { mutableStateOf("") }
+    var contactPhone by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Not applied") }
+    var feedback by remember { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+
+    DisposableEffect(user?.uid) {
+        val uid = user?.uid
+        if (uid == null) {
+            onDispose { }
+        } else {
+            val registration = db.collection("sellerApplications").document(uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        feedback = "Seller application status load nahi ho saka."
+                    } else if (snapshot != null && snapshot.exists()) {
+                        status = snapshot.getString("status") ?: "Pending review"
+                        shopName = snapshot.getString("shopName") ?: shopName
+                        contactPhone = snapshot.getString("contactPhone") ?: contactPhone
+                        city = snapshot.getString("city") ?: city
+                        description = snapshot.getString("description") ?: description
+                    }
+                }
+            onDispose { registration.remove() }
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("NEXORA SELLER CENTER", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Start your store on the Nexora marketplace.", color = NexoraMuted)
+        }
+        item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Seller application", color = NexoraLime, fontWeight = FontWeight.Bold)
+                    Text("Application status: $status", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Submit your store details for admin review. Product listing access is enabled only after approval and seller tools are configured.", color = Color.White, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            OutlinedTextField(value = shopName, onValueChange = { shopName = it.take(100) }, label = { Text("Shop name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = status == "Not applied" || status == "Rejected")
+            OutlinedTextField(value = contactPhone, onValueChange = { contactPhone = it.take(30) }, label = { Text("Contact phone") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), enabled = status == "Not applied" || status == "Rejected")
+            OutlinedTextField(value = city, onValueChange = { city = it.take(80) }, label = { Text("City") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = status == "Not applied" || status == "Rejected")
+            OutlinedTextField(value = description, onValueChange = { description = it.take(500) }, label = { Text("What will you sell?") }, modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = status == "Not applied" || status == "Rejected")
+        }
+        item {
+            Button(
+                onClick = {
+                    val current = user
+                    if (current == null) {
+                        feedback = "Seller application ke liye login zaroori hai."
+                    } else if (shopName.trim().length < 2 || contactPhone.filter { it.isDigit() }.length !in 7..15 || city.trim().length < 2 || description.trim().length < 10) {
+                        feedback = "Shop name, valid phone, city aur 10+ character description enter karein."
+                    } else {
+                        submitting = true
+                        feedback = ""
+                        val application = hashMapOf<String, Any>(
+                            "userId" to current.uid,
+                            "email" to (current.email ?: ""),
+                            "shopName" to shopName.trim(),
+                            "contactPhone" to contactPhone.trim(),
+                            "city" to city.trim(),
+                            "description" to description.trim(),
+                            "status" to "Pending",
+                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        )
+                        db.collection("sellerApplications").document(current.uid).set(application)
+                            .addOnSuccessListener {
+                                submitting = false
+                                status = "Pending"
+                                feedback = "Application submit ho gayi. Admin review ka intezar karein."
+                            }
+                            .addOnFailureListener { error ->
+                                submitting = false
+                                feedback = "Submit nahi hua: ${error.localizedMessage ?: "Firebase error"}"
+                            }
+                    }
+                },
+                enabled = !submitting && (status == "Not applied" || status == "Rejected"),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (submitting) "Submitting..." else if (status == "Pending" || status == "Approved") "Application submitted" else "Apply to become a seller") }
+            Text(feedback, color = if (feedback.contains("submit ho gayi")) DeepGreen else Color.Red, fontSize = 12.sp)
         }
     }
 }
