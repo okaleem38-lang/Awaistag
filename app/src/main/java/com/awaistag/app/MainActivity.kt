@@ -102,6 +102,10 @@ private fun postOrderStatusNotification(context: Context, orderId: String, statu
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel("nexora_orders", "Order updates", NotificationManager.IMPORTANCE_DEFAULT)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
         setContent { NexoraApp() }
     }
 }
