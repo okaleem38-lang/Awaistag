@@ -1951,6 +1951,14 @@ fun OwnerDashboard(
     var expanded by remember { mutableStateOf(false) }
     var replyDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var replyFeedback by remember { mutableStateOf("") }
+    var sellerApplications by remember { mutableStateOf(listOf<com.google.firebase.firestore.DocumentSnapshot>()) }
+    DisposableEffect(Unit) {
+        val registration = FirebaseFirestore.getInstance().collection("sellerApplications")
+            .addSnapshotListener { snapshot, error ->
+                if (error == null && snapshot != null) sellerApplications = snapshot.documents
+            }
+        onDispose { registration.remove() }
+    }
 
     val categories = listOf(
         "Tech & Gadgets",
@@ -1980,6 +1988,37 @@ fun OwnerDashboard(
         if (operationMessage.isNotBlank()) {
             Text(operationMessage, color = if (operationMessage.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
         }
+        Spacer(Modifier.height(12.dp))
+        Text("Seller Applications (${sellerApplications.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
+        if (sellerApplications.isEmpty()) Text("Abhi koi seller application nahi aayi.", color = Color.Gray)
+        else LazyColumn(Modifier.heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(sellerApplications) { application ->
+                val shopName = application.getString("shopName") ?: "New shop"
+                val sellerEmail = application.getString("email") ?: "No email"
+                val status = application.getString("status") ?: "Pending"
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(shopName, color = DeepGreen, fontWeight = FontWeight.Bold)
+                        Text(sellerEmail, color = Color.DarkGray, fontSize = 12.sp)
+                        Text("City: ${application.getString("city") ?: "—"}")
+                        Text("Phone: ${application.getString("contactPhone") ?: "—"}")
+                        Text(application.getString("description") ?: "", fontSize = 12.sp)
+                        Text("Status: $status", color = FreshGreen, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                application.reference.update("status", "Approved")
+                                    .addOnFailureListener { replyFeedback = "Seller approval failed: ${it.localizedMessage}" }
+                            }) { Text("Approve") }
+                            TextButton(onClick = {
+                                application.reference.update("status", "Rejected")
+                                    .addOnFailureListener { replyFeedback = "Seller rejection failed: ${it.localizedMessage}" }
+                            }) { Text("Reject") }
+                        }
+                    }
+                }
+            }
+        }
+        if (replyFeedback.isNotBlank()) Text(replyFeedback, color = if (replyFeedback.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
         Spacer(Modifier.height(12.dp))
         Text("Customer Orders (${orders.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
         if (orders.isEmpty()) {
