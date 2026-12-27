@@ -1322,8 +1322,13 @@ fun ShoppingHome(
                                     Text("Order #${order.id.takeLast(6)} • Rs. ${order.total}", color = DeepGreen, fontWeight = FontWeight.Bold)
                                     if (order.items.isNotBlank()) Text(order.items, color = NexoraMuted, fontSize = 12.sp)
                                     Text(order.status, color = FreshGreen, fontWeight = FontWeight.SemiBold)
+                                    if (order.status == "Out for Delivery") {
+                                        Text("Aapka order delivery ke liye nikal chuka hai aur jald aap tak pohanch jayega. Barah-e-karam delivery receive karne ke liye available rahen.", color = DeepGreen, fontSize = 12.sp)
+                                    } else if (order.status == "Shipped") {
+                                        Text("Aapka order dispatch ho chuka hai. Delivery ke liye jald aap tak pohanch jayega.", color = DeepGreen, fontSize = 12.sp)
+                                    }
                                     Text(order.created, color = NexoraMuted, fontSize = 11.sp)
-                                    val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Delivered")
+                                    val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered")
                                     val currentStage = stages.indexOf(order.status).coerceAtLeast(0)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         stages.forEachIndexed { index, stage ->
@@ -2335,6 +2340,7 @@ fun OwnerDashboard(
                                 Row {
                                     TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
                                     TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
+                                    TextButton(onClick = { onUpdateOrder(order, "Out for Delivery") }) { Text("Out for Delivery") }
                                     TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
                                 }
                             }
