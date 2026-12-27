@@ -1283,6 +1283,30 @@ fun ShoppingHome(
 
                         item {
                             Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                categories.forEach { category ->
+                                    Card(
+                                        modifier = Modifier.width(92.dp).clickable { onCategory(category.name) },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                                    ) {
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 5.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Icon(category.icon, null, tint = FreshGreen, modifier = Modifier.size(25.dp))
+                                            Spacer(Modifier.height(5.dp))
+                                            Text(category.name, color = DeepGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                item {
+                            Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -1377,11 +1401,19 @@ fun ShoppingHome(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(
-                                            Modifier.size(76.dp)
+                                            Modifier.size(96.dp)
                                                 .background(LightGreen, MaterialTheme.shapes.medium),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
+                                            if (product.imageUrl.isNotBlank()) {
+                                                AsyncImage(
+                                                    model = product.imageUrl,
+                                                    contentDescription = product.name,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
+                                            }
                                         }
                                         Spacer(Modifier.width(13.dp))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
