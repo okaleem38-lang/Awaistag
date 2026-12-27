@@ -1562,6 +1562,7 @@ fun ShoppingHome(
                                     if (rowProducts.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
+                        }
                         item { Spacer(Modifier.height(8.dp)) }
                     }
                 }
