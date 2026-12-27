@@ -381,7 +381,7 @@ fun AccountScreen(
     onBack: () -> Unit,
     onSuccess: () -> Unit
 ) {
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(if (title == "Owner Admin Login") OWNER_EMAIL else "") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -439,7 +439,7 @@ fun AccountScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email Address") },
+            label = { Text(if (title == "Owner Admin Login") "Owner Email Address" else "Email Address") },
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email
@@ -462,6 +462,8 @@ fun AccountScreen(
             onClick = {
                 if (email.isBlank() || password.length < 6) {
                     message = "Valid email aur 6 characters ka password enter karein."
+                } else if (title == "Owner Admin Login" && !email.trim().equals(OWNER_EMAIL, ignoreCase = true)) {
+                    message = "Owner Admin ke liye configured owner email use karein."
                 } else {
                     loading = true
 
