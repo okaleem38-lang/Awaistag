@@ -208,9 +208,22 @@ service cloud.firestore {
           .hasOnly(["status"])
         && request.resource.data.status in [
           "Pending", "Confirmed", "Processing", "Shipped",
-          "Delivered", "Cancelled"
+          "Out for Delivery", "Delivered", "Cancelled"
         ];
       allow delete: if isOwner();
+    }
+
+
+    match /users/{userId}/fcmTokens/{tokenId} {
+      allow read, create, update, delete: if signedIn()
+        && request.auth.uid == userId
+        && (request.method == "delete"
+          || (request.resource.data.keys().hasOnly(["token", "platform", "updatedAt"])
+            && request.resource.data.token is string
+            && request.resource.data.token.size() > 20
+            && request.resource.data.token.size() <= 4096
+            && request.resource.data.platform == "android"
+            && request.resource.data.updatedAt == request.time));
     }
 
     match /reviews/{reviewId} {
