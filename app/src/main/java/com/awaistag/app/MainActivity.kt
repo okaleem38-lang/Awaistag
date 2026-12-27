@@ -95,7 +95,7 @@ private fun postOrderStatusNotification(context: Context, orderId: String, statu
         .setContentText("Order #${orderId.takeLast(6)} is now $status")
         .setAutoCancel(true)
         .build()
-    manager.notify(orderId.hashCode(), notification)
+    try { manager.notify(orderId.hashCode(), notification) } catch (_: SecurityException) { }
 }
 
 class MainActivity : ComponentActivity() {
@@ -1290,7 +1290,14 @@ fun ShoppingHome(
                     Modifier.fillMaxSize().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item { Text("My Orders", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold) }
+                    item {
+                        Text("My Orders", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = {
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                (localContext as? Activity)?.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 902)
+                            }
+                        }) { Text("Enable order notifications") }
+                    }
                     if (signedInUser == null) {
                         item { Text("Apne orders dekhne ke liye Login karein.") }
                     } else if (orderLoadMessage.isNotBlank()) {
