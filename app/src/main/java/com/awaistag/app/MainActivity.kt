@@ -684,6 +684,7 @@ fun ShoppingHome(
     var checkoutName by remember { mutableStateOf("") }
     var checkoutPhone by remember { mutableStateOf("") }
     var checkoutAddress by remember { mutableStateOf("") }
+    var selectedPaymentMethod by remember { mutableStateOf("Cash on Delivery") }
     var checkoutMessage by remember { mutableStateOf("") }
     var placingOrder by remember { mutableStateOf(false) }
     var checkoutOrderId by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
@@ -1128,7 +1129,40 @@ fun ShoppingHome(
                         OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
                         OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("Complete delivery address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                        Text("Payment: Cash on Delivery (COD)", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+                        Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { selectedPaymentMethod = "Cash on Delivery" },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = selectedPaymentMethod == "Cash on Delivery",
+                                        onClick = { selectedPaymentMethod = "Cash on Delivery" }
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Cash on Delivery", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+                                        Text("Pay when your order is delivered.", color = NexoraMuted, fontSize = 12.sp)
+                                    }
+                                    Text("Available", color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Divider(color = Color(0xFFE7ECE8))
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = false, onClick = null, enabled = false)
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Online Payment", color = NexoraMuted, fontWeight = FontWeight.SemiBold)
+                                        Text("Coming Soon — online payments will be added soon.", color = Color(0xFFE07827), fontSize = 12.sp)
+                                    }
+                                    Text("Soon", color = NexoraMuted, fontSize = 11.sp)
+                                }
+                            }
+                        }
                         Button(
                             onClick = {
                                 val user = firebaseAuth.currentUser
