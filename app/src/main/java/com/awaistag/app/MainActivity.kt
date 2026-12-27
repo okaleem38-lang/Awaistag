@@ -1382,7 +1382,7 @@ fun ShoppingHome(
                                                         "userId" to uid, "orderId" to order.id,
                                                         "rating" to (reviewRatings[order.id] ?: 5),
                                                         "review" to (reviewDrafts[order.id] ?: "").trim(),
-                                                        "items" to order.items,
+                                                        "items" to order.items.take(2000),
                                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                                     )).addOnSuccessListener {
                                                         reviewedOrderIds = reviewedOrderIds + order.id
