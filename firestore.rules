@@ -215,15 +215,16 @@ service cloud.firestore {
 
 
     match /users/{userId}/fcmTokens/{tokenId} {
-      allow read, create, update, delete: if signedIn()
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
         && request.auth.uid == userId
-        && (request.method == "delete"
-          || (request.resource.data.keys().hasOnly(["token", "platform", "updatedAt"])
-            && request.resource.data.token is string
-            && request.resource.data.token.size() > 20
-            && request.resource.data.token.size() <= 4096
-            && request.resource.data.platform == "android"
-            && request.resource.data.updatedAt == request.time));
+        && request.resource.data.keys().hasOnly(["token", "platform", "updatedAt"])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform == "android"
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
     match /reviews/{reviewId} {
