@@ -1,0 +1,16 @@
+{
+  "name": "nexora-cloud-functions",
+  "description": "Nexora backend functions for order status notifications",
+  "private": true,
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.2"
+  }
+}
