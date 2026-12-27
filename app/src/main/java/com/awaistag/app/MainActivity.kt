@@ -41,6 +41,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.messaging.FirebaseMessaging
 
 private const val OWNER_EMAIL = "okaleem38@gmail.com"
 private const val OWNER_UID = "Jfp0Q5VOdKRPXBMmLNE1OZNpVP03"
@@ -109,6 +110,28 @@ class MainActivity : ComponentActivity() {
 fun NexoraApp() {
     val auth = remember { FirebaseAuth.getInstance() }
     val db = remember { FirebaseFirestore.getInstance() }
+
+    // Register this signed-in device for secure server-sent order push notifications.
+    DisposableEffect(auth.currentUser?.uid) {
+        val uid = auth.currentUser?.uid
+        if (uid != null) {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                if (FirebaseAuth.getInstance().currentUser?.uid == uid && token.isNotBlank()) {
+                    val tokenId = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(token.toByteArray())
+                        .joinToString("") { "%02x".format(it) }
+                    db.collection("users").document(uid).collection("fcmTokens")
+                        .document(tokenId)
+                        .set(hashMapOf(
+                            "token" to token,
+                            "platform" to "android",
+                            "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        ))
+                }
+            }
+        }
+        onDispose { }
+    }
 
     val initialUser = auth.currentUser
     val initialOwner = initialUser?.uid == OWNER_UID
