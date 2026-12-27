@@ -40,6 +40,46 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
+    match /sellerApplications/{userId} {
+      allow read: if isOwner()
+        || (signedIn() && request.auth.uid == userId);
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          "userId", "email", "shopName", "contactPhone", "city",
+          "description", "status", "createdAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "userId", "email", "shopName", "contactPhone", "city",
+          "description", "status", "createdAt"
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.shopName is string
+        && request.resource.data.shopName.size() >= 2
+        && request.resource.data.shopName.size() <= 100
+        && request.resource.data.contactPhone is string
+        && request.resource.data.contactPhone.size() <= 30
+        && request.resource.data.city is string
+        && request.resource.data.city.size() >= 2
+        && request.resource.data.city.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.status == "Pending"
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isOwner()
+        || (signedIn()
+          && request.auth.uid == userId
+          && resource.data.status == "Rejected"
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.status == "Pending"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "email", "shopName", "contactPhone", "city",
+            "description", "status", "createdAt"
+          ]));
+      allow delete: if isOwner();
+    }
     match /customers/{userId} {
       allow read: if signedIn() && request.auth.uid == userId;
       allow create, update: if signedIn()
