@@ -728,7 +728,7 @@ fun ShoppingHome(
 
     DisposableEffect(page, signedInUser?.uid) {
         val uid = signedInUser?.uid
-        if (page == "Orders" && uid != null) {
+        if (uid != null) {
             val registration = firestore.collection("orders")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
@@ -752,7 +752,17 @@ fun ShoppingHome(
                         }
                     }
                 }
-            onDispose { registration.remove() }
+            val reviewsRegistration = firestore.collection("reviews")
+                .whereEqualTo("userId", uid)
+                .addSnapshotListener { reviewSnapshot, reviewError ->
+                    if (reviewError == null && reviewSnapshot != null) {
+                        reviewedOrderIds = reviewSnapshot.documents.mapNotNull { it.getString("orderId") }.toSet()
+                    }
+                }
+            onDispose {
+                registration.remove()
+                reviewsRegistration.remove()
+            }
         } else {
             onDispose { }
         }
