@@ -211,15 +211,20 @@ fun NexoraApp() {
                 buttonText = if (page == "signup") "Sign Up" else "Login",
                 onBack = { page = "welcome" },
                 onSuccess = {
-                    val email = auth.currentUser?.email.orEmpty()
-                    if (auth.currentUser?.uid == OWNER_UID) {
+                    val signedInUser = auth.currentUser
+                    if (signedInUser?.uid == OWNER_UID && signedInUser.isEmailVerified) {
                         isOwner = true
                         page = "admin"
+                    } else if (signedInUser?.uid == OWNER_UID) {
+                        isOwner = false
+                        auth.signOut()
+                        page = "welcome"
                     } else if (page != "adminLogin") {
                         isOwner = false
                         page = "home"
                     } else {
                         auth.signOut()
+                        page = "welcome"
                     }
                 }
             )
