@@ -1461,80 +1461,107 @@ fun ShoppingHome(
                                 }
                             }
                         } else {
-                            items(filtered) { product ->
-                                Card(
-                                    Modifier.fillMaxWidth()
-                                        .clickable {
-                                            selectedProduct = product
-                                            onProductViewed(product)
-                                            onTab("Product Details")
-                                        },
-                                    shape = RoundedCornerShape(22.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            items(filtered.chunked(2)) { rowProducts ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            Modifier.size(96.dp)
-                                                .background(LightGreen, MaterialTheme.shapes.medium),
-                                            contentAlignment = Alignment.Center
+                                    rowProducts.forEach { product ->
+                                        Card(
+                                            Modifier.weight(1f)
+                                                .clickable {
+                                                    selectedProduct = product
+                                                    onProductViewed(product)
+                                                    onTab("Product Details")
+                                                },
+                                            shape = RoundedCornerShape(20.dp),
+                                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                                         ) {
-                                            if (product.imageUrl.isNotBlank()) {
-                                                AsyncImage(
-                                                    model = product.imageUrl,
-                                                    contentDescription = product.name,
-                                                    modifier = Modifier.fillMaxSize()
-                                                )
-                                            } else {
-                                                Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
-                                            }
-                                        }
-                                        Spacer(Modifier.width(13.dp))
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
-                                            Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                            Text("Rs. ${product.price}", color = Color(0xFF26332A), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                            Text(if (product.stock > 0) "In stock: ${product.stock}" else "Out of stock", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 10.sp)
-                                        }
-                                        Spacer(Modifier.width(5.dp))
-                                        IconButton(onClick = {
-                                            val user = firebaseAuth.currentUser
-                                            if (user == null) {
-                                                wishlistFeedback = "Wishlist save karne ke liye pehle login karein."
-                                            } else {
-                                                firestore.collection("wishlists")
-                                                    .document(user.uid)
-                                                    .collection("items")
-                                                    .document(product.id)
-                                                    .set(
-                                                        hashMapOf(
-                                                            "productId" to product.id,
-                                                            "name" to product.name,
-                                                            "price" to product.price,
-                                                            "category" to product.category,
-                                                            "savedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                            Column(
+                                                Modifier.fillMaxWidth().padding(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Box(
+                                                    Modifier.fillMaxWidth().height(132.dp)
+                                                        .background(LightGreen, RoundedCornerShape(14.dp)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (product.imageUrl.isNotBlank()) {
+                                                        AsyncImage(
+                                                            model = product.imageUrl,
+                                                            contentDescription = product.name,
+                                                            modifier = Modifier.fillMaxSize()
                                                         )
-                                                    )
-                                                    .addOnSuccessListener {
-                                                        wishlistFeedback = "${product.name} wishlist mein save ho gaya."
+                                                    } else {
+                                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(38.dp))
                                                     }
-                                                    .addOnFailureListener {
-                                                        wishlistFeedback = "Wishlist save nahi hui. Firebase rules publish/check karein."
+                                                }
+                                                Text(
+                                                    product.category.ifBlank { "Nexora collection" }.uppercase(),
+                                                    color = FreshGreen,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 0.5.sp,
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    product.name,
+                                                    color = DeepGreen,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.sp,
+                                                    maxLines = 2,
+                                                    minLines = 2
+                                                )
+                                                Text("Rs. ${product.price}", color = Color(0xFF26332A), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                                Text(
+                                                    if (product.stock > 0) "In stock: ${product.stock}" else "Out of stock",
+                                                    color = if (product.stock > 0) FreshGreen else Color.Red,
+                                                    fontSize = 10.sp
+                                                )
+                                                Row(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.End,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    IconButton(onClick = {
+                                                        val user = firebaseAuth.currentUser
+                                                        if (user == null) {
+                                                            wishlistFeedback = "Wishlist save karne ke liye pehle login karein."
+                                                        } else {
+                                                            firestore.collection("wishlists")
+                                                                .document(user.uid)
+                                                                .collection("items")
+                                                                .document(product.id)
+                                                                .set(
+                                                                    hashMapOf(
+                                                                        "productId" to product.id,
+                                                                        "name" to product.name,
+                                                                        "price" to product.price,
+                                                                        "category" to product.category,
+                                                                        "savedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                                                    )
+                                                                )
+                                                                .addOnSuccessListener {
+                                                                    wishlistFeedback = "${product.name} wishlist mein save ho gaya."
+                                                                }
+                                                                .addOnFailureListener {
+                                                                    wishlistFeedback = "Wishlist save nahi hui. Firebase rules publish/check karein."
+                                                                }
+                                                        }
+                                                    }) {
+                                                        Icon(Icons.Default.FavoriteBorder, "Add to wishlist", tint = DeepGreen)
                                                     }
+                                                    IconButton(onClick = { onAddCart(product) }, enabled = product.stock > 0) {
+                                                        Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = if (product.stock > 0) DeepGreen else Color.Gray)
+                                                    }
+                                                }
                                             }
-                                        }) {
-                                            Icon(Icons.Default.FavoriteBorder, "Add to wishlist", tint = DeepGreen)
-                                        }
-                                        IconButton(onClick = { onAddCart(product) }, enabled = product.stock > 0) {
-                                            Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = if (product.stock > 0) DeepGreen else Color.Gray)
                                         }
                                     }
+                                    if (rowProducts.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
-                        }
                         item { Spacer(Modifier.height(8.dp)) }
                     }
                 }
