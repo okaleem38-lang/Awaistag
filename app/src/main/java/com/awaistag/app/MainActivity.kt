@@ -2033,288 +2033,208 @@ fun CustomerRecentlyViewedScreen(
 
 @Composable
 fun OwnerDashboard(
-    products: List<ShopProduct>,
-    orders: List<AdminOrder>,
-    messages: List<SupportMessage>,
-    operationMessage: String,
-    onReplyMessage: (String, String, String) -> Unit,
-    onUpdateOrder: (AdminOrder, String) -> Unit,
-    onAdd: (String, Double, String, Int) -> Unit,
-    onUpdateStock: (ShopProduct, Int) -> Unit,
-    onDelete: (ShopProduct) -> Unit,
-    onLogout: () -> Unit
+    products: List<ShopProduct>, orders: List<AdminOrder>, messages: List<SupportMessage>,
+    operationMessage: String, onReplyMessage: (String, String, String) -> Unit,
+    onUpdateOrder: (AdminOrder, String) -> Unit, onAdd: (String, Double, String, Int) -> Unit,
+    onUpdateStock: (ShopProduct, Int) -> Unit, onDelete: (ShopProduct) -> Unit, onLogout: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var stock by remember { mutableStateOf("10") }
-    var stockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var category by remember { mutableStateOf("Tech & Gadgets") }
     var expanded by remember { mutableStateOf(false) }
+    var section by remember { mutableStateOf("Overview") }
+    var stockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var replyDrafts by remember { mutableStateOf(mapOf<String, String>()) }
-    var replyFeedback by remember { mutableStateOf("") }
-    var sellerApplications by remember { mutableStateOf(listOf<com.google.firebase.firestore.DocumentSnapshot>()) }
+    var feedback by remember { mutableStateOf("") }
+    var sellers by remember { mutableStateOf(listOf<com.google.firebase.firestore.DocumentSnapshot>()) }
     DisposableEffect(Unit) {
-        val registration = FirebaseFirestore.getInstance().collection("sellerApplications")
-            .addSnapshotListener { snapshot, error ->
-                if (error == null && snapshot != null) sellerApplications = snapshot.documents
-            }
-        onDispose { registration.remove() }
+        val reg = FirebaseFirestore.getInstance().collection("sellerApplications").addSnapshotListener { snap, error ->
+            if (error == null && snap != null) sellers = snap.documents
+        }
+        onDispose { reg.remove() }
     }
+    val categories = listOf("Tech & Gadgets", "Fashion Studio", "Home & Decor", "Beauty & Care", "Daily Essentials", "Sports & Fitness", "Toys & Games", "Books & Stationery", "Auto Accessories", "Kids & Baby")
+    val pendingSellers = sellers.count { (it.getString("status") ?: "Pending") == "Pending" }
+    val openOrders = orders.count { it.status != "Delivered" }
 
-    val categories = listOf(
-        "Tech & Gadgets",
-        "Fashion Studio",
-        "Home & Decor",
-        "Beauty & Care",
-        "Daily Essentials",
-        "Sports & Fitness",
-        "Toys & Games",
-        "Books & Stationery",
-        "Auto Accessories",
-        "Kids & Baby"
-    )
-
-    Column(
-        Modifier.fillMaxSize()
-            .background(Color(0xFFF7FAF7))
-            .padding(16.dp)
-    ) {
-        Text(
-            "Nexora Super Admin",
-            fontSize = 25.sp,
-            color = DeepGreen,
-            fontWeight = FontWeight.Bold
-        )
-        Text("Owner: $OWNER_EMAIL", color = FreshGreen)
-        if (operationMessage.isNotBlank()) {
-            Text(operationMessage, color = if (operationMessage.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
+    Column(Modifier.fillMaxSize().background(Color(0xFFF2F7F3))) {
+        Column(Modifier.fillMaxWidth().background(DeepGreen).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("NEXORA", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Admin Dashboard", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Manage your marketplace", color = Color(0xFFD4EBDD), fontSize = 13.sp)
+            Text(OWNER_EMAIL, color = Color(0xFFD4EBDD), fontSize = 11.sp)
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Seller Applications (${sellerApplications.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
-        if (sellerApplications.isEmpty()) Text("Abhi koi seller application nahi aayi.", color = Color.Gray)
-        else LazyColumn(Modifier.heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sellerApplications) { application ->
-                val shopName = application.getString("shopName") ?: "New shop"
-                val sellerEmail = application.getString("email") ?: "No email"
-                val status = application.getString("status") ?: "Pending"
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(shopName, color = DeepGreen, fontWeight = FontWeight.Bold)
-                        Text(sellerEmail, color = Color.DarkGray, fontSize = 12.sp)
-                        Text("City: ${application.getString("city") ?: "—"}")
-                        Text("Phone: ${application.getString("contactPhone") ?: "—"}")
-                        Text(application.getString("description") ?: "", fontSize = 12.sp)
-                        Text("Status: $status", color = FreshGreen, fontWeight = FontWeight.SemiBold)
+        if (operationMessage.isNotBlank()) Text(operationMessage, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp), color = if (operationMessage.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFE1F2E6))) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Welcome back", color = DeepGreen, fontSize = 13.sp)
+                    Text("Nexora Store Owner", color = DeepGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("Manage products, orders and sellers from here.", color = Color(0xFF42634D), fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                @Composable fun Stat(label: String, value: Int, modifier: Modifier) {
+                    Card(modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(9.dp)) {
+                            Text(value.toString(), color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = Color.DarkGray, fontSize = 10.sp)
+                        }
+                    }
+                }
+                Stat("Products", products.size, Modifier.weight(1f))
+                Stat("Orders", orders.size, Modifier.weight(1f))
+                Stat("Pending sellers", pendingSellers, Modifier.weight(1f))
+                Stat("Open orders", openOrders, Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 7.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            listOf("Overview", "Orders", "Products", "Sellers", "Support").forEach { tab ->
+                if (section == tab) Button(onClick = { section = tab }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) { Text(tab, fontSize = 12.sp) }
+                else TextButton(onClick = { section = tab }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) { Text(tab, color = DeepGreen, fontSize = 12.sp) }
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)) {
+            when (section) {
+                "Overview" -> {
+                    item {
+                        Text("Quick Actions", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = {
-                                application.reference.update("status", "Approved")
-                                    .addOnFailureListener { replyFeedback = "Seller approval failed: ${it.localizedMessage}" }
-                            }) { Text("Approve") }
-                            TextButton(onClick = {
-                                application.reference.update("status", "Rejected")
-                                    .addOnFailureListener { replyFeedback = "Seller rejection failed: ${it.localizedMessage}" }
-                            }) { Text("Reject") }
+                            Button(onClick = { section = "Products" }, modifier = Modifier.weight(1f)) { Text("Add Product", fontSize = 12.sp) }
+                            OutlinedButton(onClick = { section = "Orders" }, modifier = Modifier.weight(1f)) { Text("View Orders", fontSize = 12.sp) }
                         }
+                        OutlinedButton(onClick = { section = "Sellers" }, modifier = Modifier.fillMaxWidth()) { Text("Review Seller Applications ($pendingSellers)") }
+                        Text("Recent Orders", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-                }
-            }
-        }
-        if (replyFeedback.isNotBlank()) Text(replyFeedback, color = if (replyFeedback.contains("failed", true)) Color.Red else DeepGreen, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Customer Orders (${orders.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
-        if (orders.isEmpty()) {
-            Text("Abhi koi customer order nahi hai.", color = Color.Gray)
-        } else {
-            LazyColumn(Modifier.heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(orders) { order ->
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text("Order #${order.id.takeLast(6)} • Rs. ${order.total}", color = DeepGreen, fontWeight = FontWeight.Bold)
-                            Text(order.customerName + " • " + order.phone)
-                            Text(order.address)
-                            Text("Payment: ${order.paymentMethod} • Status: ${order.status}", color = FreshGreen)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
-                                TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
-                                TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
+                    if (orders.isEmpty()) item { Text("Abhi koi customer order nahi hai.", color = Color.Gray) }
+                    items(orders.take(5)) { order ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Order #" + order.id.takeLast(6), color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text("Rs. " + order.total + " • " + order.customerName)
+                                Text("Status: " + order.status, color = FreshGreen, fontSize = 12.sp)
+                                TextButton(onClick = { section = "Orders" }) { Text("Manage order") }
                             }
                         }
                     }
                 }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Text("Customer Support Messages (${messages.size})", fontWeight = FontWeight.Bold, color = DeepGreen, fontSize = 18.sp)
-        if (messages.isEmpty()) {
-            Text("Abhi koi support message nahi.")
-        } else {
-            LazyColumn(Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(messages) { message ->
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(Modifier.padding(10.dp)) {
-                            Text("${message.userEmail} • ${message.sender}", color = DeepGreen, fontWeight = FontWeight.Bold)
-                            Text(message.text)
-                            if (message.sender == "customer") {
-                                OutlinedTextField(
-                                    value = replyDrafts[message.id] ?: "",
-                                    onValueChange = { value -> replyDrafts = replyDrafts + (message.id to value) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Reply to customer") }
-                                )
-                                TextButton(
-                                    enabled = !replyDrafts[message.id].isNullOrBlank(),
-                                    onClick = {
-                                        onReplyMessage(message.userId, message.userEmail, replyDrafts[message.id]!!.trim())
-                                        replyDrafts = replyDrafts - message.id
-                                        replyFeedback = "Reply send request submitted."
-                                    }
-                                ) { Text("Send Reply") }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Text(replyFeedback, color = FreshGreen, fontSize = 12.sp)
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Product Name") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = price,
-            onValueChange = { price = it },
-            label = { Text("Price (Rs.)") },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = stock,
-            onValueChange = { stock = it.filter(Char::isDigit).take(8) },
-            label = { Text("Stock quantity") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-
-        Box {
-            OutlinedButton(onClick = { expanded = true }) {
-                Text(category)
-            }
-
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                categories.forEach {
-                    DropdownMenuItem(
-                        text = { Text(it) },
-                        onClick = {
-                            category = it
-                            expanded = false
-                        }
-                    )
-                }
-            }
-        }
-
-        Button(
-            onClick = {
-                val amount = price.toDoubleOrNull()
-                if (name.trim().length !in 2..100) {
-                    replyFeedback = "Product name 2 se 100 characters ka hona chahiye."
-                } else if (amount == null || !amount.isFinite() || amount <= 0) {
-                    replyFeedback = "Valid positive price enter karein."
-                } else if (category !in categories) {
-                    replyFeedback = "Please valid category select karein."
-                } else if (stock.toIntOrNull() == null || stock.toInt() !in 0..10000000) {
-                    replyFeedback = "Stock 0 se 10,000,000 ke darmiyan enter karein."
-                } else {
-                    replyFeedback = ""
-                    onAdd(name.trim(), amount, category, stock.toInt())
-                    name = ""
-                    price = ""
-                    stock = "10"
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Add Product")
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            "Products (${products.size})",
-            fontWeight = FontWeight.Bold,
-            color = DeepGreen
-        )
-
-        LazyColumn(Modifier.weight(1f)) {
-            items(products) { product ->
-                Card(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                product.name,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Rs. ${product.price} • ${product.category}"
-                            )
-                            Text("Stock: ${product.stock}", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 12.sp)
-                            OutlinedTextField(
-                                value = stockDrafts[product.id] ?: product.stock.toString(),
-                                onValueChange = { value -> stockDrafts = stockDrafts + (product.id to value.filter(Char::isDigit).take(8)) },
-                                label = { Text("Update stock") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            TextButton(onClick = {
-                                val updatedStock = (stockDrafts[product.id] ?: product.stock.toString()).toIntOrNull()
-                                if (updatedStock == null || updatedStock !in 0..10000000) {
-                                    replyFeedback = "Stock 0 se 10,000,000 ke darmiyan enter karein."
-                                } else {
-                                    onUpdateStock(product, updatedStock)
-                                    stockDrafts = stockDrafts - product.id
+                "Orders" -> {
+                    item { Text("Customer Orders (" + orders.size + ")", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                    if (orders.isEmpty()) item { Text("Abhi koi order nahi hai.", color = Color.Gray) }
+                    items(orders) { order ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Order #" + order.id.takeLast(6) + " • Rs. " + order.total, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text(order.customerName + " • " + order.phone)
+                                Text(order.address, fontSize = 12.sp)
+                                Text("Payment: " + order.paymentMethod + " • " + order.status, color = FreshGreen, fontSize = 12.sp)
+                                Row {
+                                    TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
+                                    TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
+                                    TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
                                 }
-                            }) { Text("Save stock") }
-                        }
-
-                        IconButton(
-                            onClick = { onDelete(product) }
-                        ) {
-                            Icon(
-                                Icons.Default.Delete,
-                                "Delete",
-                                tint = Color.Red
-                            )
+                            }
                         }
                     }
                 }
+                "Sellers" -> {
+                    item { Text("Seller Applications (" + sellers.size + ")", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                    if (sellers.isEmpty()) item { Text("Abhi koi seller application nahi aayi.", color = Color.Gray) }
+                    items(sellers) { app ->
+                        val shop = app.getString("shopName") ?: "New shop"
+                        val email = app.getString("email") ?: "No email"
+                        val status = app.getString("status") ?: "Pending"
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(shop, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(email, fontSize = 12.sp)
+                                Text("City: " + (app.getString("city") ?: "—"))
+                                Text("Phone: " + (app.getString("contactPhone") ?: "—"))
+                                Text(app.getString("description") ?: "", fontSize = 12.sp)
+                                Text("Status: " + status, color = FreshGreen, fontWeight = FontWeight.SemiBold)
+                                Row {
+                                    TextButton(onClick = { app.reference.update("status", "Approved").addOnSuccessListener { feedback = "Seller approved." }.addOnFailureListener { feedback = "Approval failed: " + it.localizedMessage } }) { Text("Approve") }
+                                    TextButton(onClick = { app.reference.update("status", "Rejected").addOnSuccessListener { feedback = "Seller rejected." }.addOnFailureListener { feedback = "Rejection failed: " + it.localizedMessage } }) { Text("Reject") }
+                                }
+                            }
+                        }
+                    }
+                    if (feedback.isNotBlank()) item { Text(feedback, color = FreshGreen, fontSize = 12.sp) }
+                }
+                "Products" -> {
+                    item {
+                        Text("Add New Product", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Product Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Price (Rs.)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = stock, onValueChange = { stock = it.filter(Char::isDigit).take(8) }, label = { Text("Stock quantity") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                Box {
+                                    OutlinedButton(onClick = { expanded = true }) { Text(category) }
+                                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                        categories.forEach { c -> DropdownMenuItem(text = { Text(c) }, onClick = { category = c; expanded = false }) }
+                                    }
+                                }
+                                Button(onClick = {
+                                    val amount = price.toDoubleOrNull()
+                                    val qty = stock.toIntOrNull()
+                                    when {
+                                        name.trim().length !in 2..100 -> feedback = "Product name 2 se 100 characters ka hona chahiye."
+                                        amount == null || !amount.isFinite() || amount <= 0 -> feedback = "Valid positive price enter karein."
+                                        qty == null || qty !in 0..10000000 -> feedback = "Valid stock quantity enter karein."
+                                        else -> { feedback = ""; onAdd(name.trim(), amount, category, qty); name = ""; price = ""; stock = "10" }
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Add Product") }
+                                if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("failed", true)) Color.Red else FreshGreen, fontSize = 12.sp)
+                            }
+                        }
+                        Text("Your Products (" + products.size + ")", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (products.isEmpty()) item { Text("Abhi koi product add nahi hua.", color = Color.Gray) }
+                    items(products) { product ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    Text("Rs. " + product.price + " • " + product.category, fontSize = 12.sp)
+                                    Text("Stock: " + product.stock, color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 12.sp)
+                                    OutlinedTextField(value = stockDrafts[product.id] ?: product.stock.toString(), onValueChange = { v -> stockDrafts = stockDrafts + (product.id to v.filter(Char::isDigit).take(8)) }, label = { Text("Update stock") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    TextButton(onClick = {
+                                        val qty = (stockDrafts[product.id] ?: product.stock.toString()).toIntOrNull()
+                                        if (qty == null || qty !in 0..10000000) feedback = "Valid stock quantity enter karein."
+                                        else { onUpdateStock(product, qty); stockDrafts = stockDrafts - product.id }
+                                    }) { Text("Save stock") }
+                                }
+                                IconButton(onClick = { onDelete(product) }) { Icon(Icons.Default.Delete, "Delete", tint = Color.Red) }
+                            }
+                        }
+                    }
+                }
+                "Support" -> {
+                    item { Text("Customer Support (" + messages.size + ")", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                    if (messages.isEmpty()) item { Text("Abhi koi support message nahi.", color = Color.Gray) }
+                    items(messages) { msg ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(msg.userEmail + " • " + msg.sender, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text(msg.text)
+                                if (msg.sender == "customer") {
+                                    OutlinedTextField(value = replyDrafts[msg.id] ?: "", onValueChange = { v -> replyDrafts = replyDrafts + (msg.id to v) }, modifier = Modifier.fillMaxWidth(), label = { Text("Reply to customer") })
+                                    Button(enabled = !replyDrafts[msg.id].isNullOrBlank(), onClick = {
+                                        onReplyMessage(msg.userId, msg.userEmail, replyDrafts[msg.id]!!.trim())
+                                        replyDrafts = replyDrafts - msg.id
+                                        feedback = "Reply send request submitted."
+                                    }) { Text("Send Reply") }
+                                }
+                            }
+                        }
+                    }
+                    if (feedback.isNotBlank()) item { Text(feedback, color = FreshGreen, fontSize = 12.sp) }
+                }
             }
         }
-
-        OutlinedButton(
-            onClick = onLogout,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Logout")
-        }
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) { Text("Logout") }
     }
 }
