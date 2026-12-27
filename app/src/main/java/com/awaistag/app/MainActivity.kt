@@ -807,7 +807,7 @@ fun ShoppingHome(
 
             if (page == "Home") {
                 Row(
-                    Modifier.fillMaxWidth().background(Color(0xFFFF6A16)).padding(horizontal = 12.dp, vertical = 9.dp),
+                    Modifier.fillMaxWidth().background(DeepGreen).padding(horizontal = 12.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -820,7 +820,7 @@ fun ShoppingHome(
                 Card(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8D9))
+                    colors = CardDefaults.cardColors(containerColor = DeepGreen)
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(16.dp),
@@ -828,13 +828,13 @@ fun ShoppingHome(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NEXORA PICKS", color = Color(0xFFB64B16), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                            Text("Everyday finds.\nFresh deals.", color = DeepGreen, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Explore the latest products in store", color = NexoraMuted, fontSize = 11.sp)
+                            Text("NEXORA PICKS", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("Everyday finds.\nFresh deals.", color = Color.White, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Explore the latest products in store", color = Color(0xFFD8EBDD), fontSize = 11.sp)
                         }
                         Button(
                             onClick = { onTab("Categories") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6A16), contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = NexoraLime, contentColor = DeepGreen),
                             shape = RoundedCornerShape(14.dp)
                         ) { Text("Shop now") }
                     }
