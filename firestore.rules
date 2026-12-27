@@ -60,7 +60,7 @@ service cloud.firestore {
           && (!("imageUrl" in request.resource.data)
             || (request.resource.data.imageUrl is string
               && request.resource.data.imageUrl.size() <= 1000
-              && (request.resource.data.imageUrl == "" || request.resource.data.imageUrl.matches("https://.*")))));
+              && (request.resource.data.imageUrl == "" || request.resource.data.imageUrl.matches("https://.*"))));
       allow delete: if isOwner()
         || (signedIn() && resource.data.sellerId == request.auth.uid
           && get(/databases/$(database)/documents/sellerApplications/$(request.auth.uid)).data.status == "Approved");
