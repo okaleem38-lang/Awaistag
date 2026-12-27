@@ -2,6 +2,11 @@
 package com.awaistag.app
 
 import android.os.Bundle
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
 import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +26,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,6 +73,8 @@ data class AdminOrder(
     val paymentMethod: String
 )
 
+data class CustomerOrderSummary(val id: String, val total: String, val status: String, val created: String, val items: String)
+
 data class SupportMessage(
     val id: String,
     val userId: String,
@@ -75,6 +83,20 @@ data class SupportMessage(
     val sender: String,
     val createdAt: String
 )
+
+private fun postOrderStatusNotification(context: Context, orderId: String, status: String) {
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        manager.createNotificationChannel(NotificationChannel("nexora_orders", "Order updates", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+    val notification = NotificationCompat.Builder(context, "nexora_orders")
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setContentTitle("Nexora order update")
+        .setContentText("Order #${orderId.takeLast(6)} is now $status")
+        .setAutoCancel(true)
+        .build()
+    manager.notify(orderId.hashCode(), notification)
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -693,7 +715,12 @@ fun ShoppingHome(
     var checkoutMessage by remember { mutableStateOf("") }
     var placingOrder by remember { mutableStateOf(false) }
     var checkoutOrderId by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
-    var orderSummaries by remember { mutableStateOf(listOf<String>()) }
+    var orderSummaries by remember { mutableStateOf(listOf<CustomerOrderSummary>()) }
+    var knownOrderStatuses by remember { mutableStateOf(mapOf<String, String>()) }
+    var reviewedOrderIds by remember { mutableStateOf(setOf<String>()) }
+    var reviewRatings by remember { mutableStateOf(mapOf<String, Int>()) }
+    var reviewDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    val localContext = LocalContext.current
     var orderLoadMessage by remember { mutableStateOf("") }
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
@@ -709,14 +736,20 @@ fun ShoppingHome(
                         orderLoadMessage = "Orders load nahi huay. Firebase rules aur internet connection check karein."
                     } else if (snapshot != null) {
                         orderLoadMessage = ""
-                        orderSummaries = snapshot.documents
-                            .sortedByDescending { it.getTimestamp("createdAt")?.toDate()?.time ?: 0L }
-                            .map { doc ->
-                                val total = doc.get("total")?.toString() ?: "0"
-                                val status = doc.getString("status") ?: "Pending"
-                                val created = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: "Recently"
-                                "Order #${doc.id.takeLast(6)} • Rs. $total • $status • $created"
-                            }
+                        val docs = snapshot.documents
+                        docs.forEach { doc ->
+                            val newStatus = doc.getString("status") ?: "Pending"
+                            val oldStatus = knownOrderStatuses[doc.id]
+                            if (oldStatus != null && oldStatus != newStatus) postOrderStatusNotification(localContext, doc.id, newStatus)
+                        }
+                        knownOrderStatuses = docs.associate { it.id to (it.getString("status") ?: "Pending") }
+                        orderSummaries = docs.sortedByDescending { it.getTimestamp("createdAt")?.toDate()?.time ?: 0L }.map { doc ->
+                            val itemNames = (doc.get("items") as? List<*>)?.mapNotNull { item ->
+                                (item as? Map<*, *>)?.get("name") as? String
+                            }?.joinToString(", ").orEmpty()
+                            CustomerOrderSummary(doc.id, doc.get("total")?.toString() ?: "0", doc.getString("status") ?: "Pending",
+                                doc.getTimestamp("createdAt")?.toDate()?.toString() ?: "Recently", itemNames)
+                        }
                     }
                 }
             onDispose { registration.remove() }
@@ -1265,9 +1298,56 @@ fun ShoppingHome(
                     } else if (orderSummaries.isEmpty()) {
                         item { Text("Abhi koi order nahi mila.") }
                     } else {
-                        items(orderSummaries) { summary ->
-                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                Text(summary, modifier = Modifier.padding(14.dp), color = DeepGreen)
+                        items(orderSummaries) { order ->
+                            var expandedReview by remember(order.id) { mutableStateOf(false) }
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Order #${order.id.takeLast(6)} • Rs. ${order.total}", color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    if (order.items.isNotBlank()) Text(order.items, color = NexoraMuted, fontSize = 12.sp)
+                                    Text(order.status, color = FreshGreen, fontWeight = FontWeight.SemiBold)
+                                    Text(order.created, color = NexoraMuted, fontSize = 11.sp)
+                                    val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Delivered")
+                                    val currentStage = stages.indexOf(order.status).coerceAtLeast(0)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        stages.forEachIndexed { index, stage ->
+                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Box(Modifier.fillMaxWidth().height(5.dp).background(if (index <= currentStage) FreshGreen else Color(0xFFE2E8E3), RoundedCornerShape(5.dp)))
+                                                Text(stage, fontSize = 8.sp, color = if (index <= currentStage) DeepGreen else NexoraMuted, maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                    if (order.status == "Delivered") {
+                                        if (order.id in reviewedOrderIds) Text("Shukriya! Aapka review submit ho gaya.", color = FreshGreen, fontSize = 12.sp)
+                                        else {
+                                            TextButton(onClick = { expandedReview = !expandedReview }) { Text(if (expandedReview) "Close review" else "Rate and review this order") }
+                                            if (expandedReview) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    (1..5).forEach { star ->
+                                                        IconButton(onClick = { reviewRatings = reviewRatings + (order.id to star) }) {
+                                                            Icon(Icons.Default.Star, "${star} star", tint = if (star <= (reviewRatings[order.id] ?: 5)) Color(0xFFFFB300) else Color.LightGray)
+                                                        }
+                                                    }
+                                                }
+                                                OutlinedTextField(value = reviewDrafts[order.id] ?: "",
+                                                    onValueChange = { reviewDrafts = reviewDrafts + (order.id to it.take(1000)) },
+                                                    label = { Text("Write your review") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                                                Button(enabled = (reviewDrafts[order.id] ?: "").trim().length >= 3, onClick = {
+                                                    val uid = signedInUser?.uid ?: return@Button
+                                                    firestore.collection("reviews").document("${uid}_${order.id}").set(hashMapOf(
+                                                        "userId" to uid, "orderId" to order.id,
+                                                        "rating" to (reviewRatings[order.id] ?: 5),
+                                                        "review" to (reviewDrafts[order.id] ?: "").trim(),
+                                                        "items" to order.items,
+                                                        "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                                    )).addOnSuccessListener {
+                                                        reviewedOrderIds = reviewedOrderIds + order.id
+                                                        expandedReview = false
+                                                    }.addOnFailureListener { orderLoadMessage = "Review save nahi hua: ${it.localizedMessage ?: "Firebase error"}" }
+                                                }, modifier = Modifier.fillMaxWidth()) { Text("Submit review") }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
