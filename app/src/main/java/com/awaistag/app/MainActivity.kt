@@ -2215,28 +2215,121 @@ fun CustomerAddressScreen() {
 @Composable
 fun CustomerVouchersScreen() {
     val db = remember { FirebaseFirestore.getInstance() }
-    var vouchers by remember { mutableStateOf(listOf<String>()) }
+    val user = FirebaseAuth.getInstance().currentUser
+    val context = LocalContext.current
+    var vouchers by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var message by remember { mutableStateOf("") }
+    var selectedTab by remember { mutableStateOf("Vouchers") }
+    val inviteCode = user?.uid?.take(8)?.uppercase() ?: "LOGIN-TO-GET-CODE"
+
     DisposableEffect(Unit) {
         val registration = db.collection("offers").addSnapshotListener { snapshot, error ->
-            if (error != null) message = "Offers load nahi huay."
+            if (error != null) message = "Offers load nahi huay. Firebase rules check karein."
             else if (snapshot != null) vouchers = snapshot.documents.map { doc ->
                 val title = doc.getString("title") ?: doc.getString("name") ?: "Nixero Offer"
                 val code = doc.getString("code") ?: ""
-                val detail = doc.getString("description") ?: doc.getString("discount") ?: ""
-                listOf(title, code, detail).filter { it.isNotBlank() }.joinToString(" • ")
+                val detail = doc.getString("description") ?: doc.getString("discount") ?: "Special Nixero offer"
+                Triple(title, code, detail)
             }
         }
         onDispose { registration.remove() }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Vouchers & Coupons", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        if (vouchers.isEmpty()) Text(if (message.isBlank()) "Filhaal koi active voucher nahi." else message)
-        LazyColumn { items(vouchers) { item ->
-            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = LightGreen)) {
-                Text(item, Modifier.padding(14.dp), color = DeepGreen)
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F3FF))) {
+        Column(Modifier.fillMaxWidth().background(DeepGreen).padding(horizontal = 18.dp, vertical = 20.dp)) {
+            Text("NIXERO REWARDS", color = NixeroLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+            Text("Vouchers & Coins", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Save more on your everyday shopping", color = Color(0xFFE8DDF8), fontSize = 12.sp)
+        }
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Vouchers", "Invite & Win").forEach { tab ->
+                if (selectedTab == tab) Button(onClick = { selectedTab = tab }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text(tab) }
+                else OutlinedButton(onClick = { selectedTab = tab }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) { Text(tab, color = DeepGreen) }
             }
-        } }
+        }
+        if (selectedTab == "Vouchers") {
+            LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Text("Available vouchers", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Checkout par voucher code apply karein.", color = NixeroMuted, fontSize = 12.sp)
+                }
+                if (vouchers.isEmpty()) item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.LocalOffer, null, tint = FreshGreen, modifier = Modifier.size(38.dp))
+                            Text(if (message.isBlank()) "Filhaal koi active voucher nahi." else message, color = NixeroMuted)
+                        }
+                    }
+                }
+                items(vouchers) { voucher ->
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(48.dp).background(LightGreen, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.ConfirmationNumber, null, tint = DeepGreen, modifier = Modifier.size(27.dp))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(voucher.first, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(voucher.third, color = NixeroMuted, fontSize = 12.sp)
+                                if (voucher.second.isNotBlank()) Text("CODE: " + voucher.second, color = Color(0xFF8B35F0), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            }
+                            if (voucher.second.isNotBlank()) {
+                                IconButton(onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Voucher code", voucher.second))
+                                    message = "Voucher code copy ho gaya."
+                                }) { Icon(Icons.Default.ContentCopy, "Copy voucher code", tint = DeepGreen) }
+                            }
+                        }
+                    }
+                }
+                if (message.isNotBlank()) item { Text(message, color = FreshGreen, fontSize = 12.sp) }
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Icon(Icons.Default.CardGiftcard, null, tint = NixeroLime, modifier = Modifier.size(46.dp))
+                            Text("INVITE FRIENDS & WIN", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Apna invite code share karein aur eligible referral par 50% bonus coins offer hasil karein.", color = Color(0xFFE8DDF8), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text("50% BONUS COINS", color = DeepGreen, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.background(NixeroLime, RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Your invite code", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text(inviteCode, color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                            Text("Is code ko apne dost ke saath share karein.", color = NixeroMuted, fontSize = 12.sp)
+                            Button(enabled = user != null, onClick = {
+                                val shareText = "Nixero par mere invite code $inviteCode ke saath join karein! Nixero app mein code use karein."
+                                val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(android.content.Intent.createChooser(sendIntent, "Invite friends"))
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.Share, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Invite Friends")
+                            }
+                            if (user == null) Text("Invite code banane ke liye pehle login karein.", color = Color(0xFFB45309), fontSize = 12.sp)
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("Coins & reward status", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Text("50% bonus coins offer preview", color = Color(0xFF8B35F0), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Coin balance aur referral rewards abhi activate nahi huay. Reward credit karne se pehle secure Firebase referral verification aur reward rules setup karne honge.", color = NixeroMuted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
