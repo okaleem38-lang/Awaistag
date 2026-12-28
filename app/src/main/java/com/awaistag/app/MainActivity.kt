@@ -874,8 +874,8 @@ fun ShoppingHome(
                     "Account" to Icons.Default.Person
                 ).forEach { (name, icon) ->
                     NavigationBarItem(
-                        selected = page == name || (name == "DM" && (page == "Shop" || page == "Categories")),
-                        onClick = { onTab(if (name == "DM") "Categories" else name) },
+                        selected = page == name || (name == "DM" && page == "Mall"),
+                        onClick = { onTab(if (name == "DM") "Mall" else name) },
                         icon = {
                             if (name == "DM") {
                                 Surface(
@@ -1015,6 +1015,16 @@ fun ShoppingHome(
             }
 
             when (page) {
+                "Mall" -> NixeroMallScreen(
+                    products = displayProducts,
+                    onOpenProduct = { product ->
+                        selectedProduct = product
+                        onProductViewed(product)
+                        onTab("Product Details")
+                    },
+                    onAddCart = onAddCart
+                )
+
                 "Product Details" -> {
                     val product = selectedProduct
                     if (product == null) {
@@ -1805,6 +1815,121 @@ fun ShoppingHome(
     }
 }
 
+
+@Composable
+fun NixeroMallScreen(
+    products: List<ShopProduct>,
+    onOpenProduct: (ShopProduct) -> Unit,
+    onAddCart: (ShopProduct) -> Unit
+) {
+    val brandCollections = listOf(
+        "Nixero Tech" to "Tech & Gadgets",
+        "Nixero Style" to "Fashion Studio",
+        "Nixero Home" to "Home & Decor",
+        "Nixero Care" to "Beauty & Care"
+    )
+    val mallProducts = products.filter { !it.id.startsWith("demo-") }
+    val shownProducts = if (mallProducts.isNotEmpty()) mallProducts else products
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(Color(0xFFF7F4FB)).padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 18.dp)
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = DeepGreen)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("NIXERO MALL", color = NixeroLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                        Text("Explore brand collections", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 27.sp)
+                        Text("Discover products from Nixero store listings.", color = Color(0xFFE9DFFF), fontSize = 11.sp)
+                    }
+                    Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF7B35D7)) {
+                        Text("N", modifier = Modifier.padding(horizontal = 17.dp, vertical = 12.dp), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Brand Collections", color = Color(0xFF21172B), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Explore", color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                brandCollections.forEach { (brand, category) ->
+                    Card(
+                        modifier = Modifier.width(145.dp).clickable {
+                            onOpenProduct(shownProducts.firstOrNull { it.category == category } ?: shownProducts.first())
+                        },
+                        shape = RoundedCornerShape(13.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.fillMaxWidth().height(78.dp).background(LightGreen, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(brand.substringAfter("Nixero "), color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(brand, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("View collection", color = NixeroMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Just For You", color = Color(0xFF21172B), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Products available in Nixero store", color = NixeroMuted, fontSize = 11.sp)
+        }
+        items(shownProducts.chunked(2)) { rowProducts ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowProducts.forEach { product ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { onOpenProduct(product) },
+                        shape = RoundedCornerShape(13.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(
+                                Modifier.fillMaxWidth().height(138.dp).background(Color(0xFFF2EFF5), RoundedCornerShape(9.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (product.imageUrl.isNotBlank()) {
+                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
+                                } else {
+                                    Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(38.dp))
+                                }
+                            }
+                            Text(product.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
+                            Text(product.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
+                            Text("Rs. ${"%.0f".format(product.price)}", color = Color(0xFFD4145A), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(if (product.stock > 0) "In stock" else "Out of stock", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 10.sp)
+                            OutlinedButton(
+                                onClick = { if (!product.id.startsWith("demo-")) onAddCart(product) },
+                                enabled = product.stock > 0 && !product.id.startsWith("demo-"),
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 3.dp)
+                            ) { Text("Add to Cart", fontSize = 10.sp) }
+                        }
+                    }
+                }
+                if (rowProducts.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
 
 @Composable
 fun SellerCenterScreen() {
