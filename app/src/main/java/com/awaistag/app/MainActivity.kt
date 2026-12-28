@@ -1743,7 +1743,7 @@ fun SellerCenterScreen() {
                 var skipped = 0
                 rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
                     val cells = parseNexoraCsvLine(line)
-                    val isHeader = index == 0 && cells.firstOrNull()?.trim()?.lowercase() in listOf("name", "product", "product name")
+                    val isHeader = index == 0 && (cells.firstOrNull()?.trim()?.lowercase()?.let { it in listOf("name", "product", "product name") } == true)
                     if (isHeader) return@forEachIndexed
                     val productName = cells.getOrNull(0)?.trim().orEmpty()
                     val amount = cells.getOrNull(1)?.trim()?.toDoubleOrNull()
