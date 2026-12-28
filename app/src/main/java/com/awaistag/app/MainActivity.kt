@@ -124,7 +124,7 @@ private fun postOrderStatusNotification(context: Context, orderId: String, statu
     }
     val notification = NotificationCompat.Builder(context, "nexora_orders")
         .setSmallIcon(android.R.drawable.ic_dialog_info)
-        .setContentTitle("Nixero order update")
+        .setContentTitle("Nexora Market order update")
         .setContentText("Order #${orderId.takeLast(6)} is now $status")
         .setAutoCancel(true)
         .build()
@@ -454,44 +454,59 @@ fun CountrySelectionScreen(
     onSelectCountry: (String) -> Unit
 ) {
     val countries = listOf(
-        "Pakistan" to "PKR",
-        "United States" to "USD",
-        "United Kingdom" to "GBP",
-        "France" to "EUR",
-        "Germany" to "EUR",
-        "India" to "INR",
-        "Nepal" to "NPR"
+        Triple("🇵🇰", "Pakistan", "PKR"),
+        Triple("🇺🇸", "United States", "USD"),
+        Triple("🇬🇧", "United Kingdom", "GBP"),
+        Triple("🇫🇷", "France", "EUR"),
+        Triple("🇩🇪", "Germany", "EUR"),
+        Triple("🇮🇳", "India", "INR"),
+        Triple("🇳🇵", "Nepal", "NPR")
     )
     Column(
-        Modifier.fillMaxSize().background(NixeroIvory).padding(22.dp),
+        Modifier.fillMaxSize().background(NixeroIvory).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("NIXERO", color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Box(
+            Modifier.fillMaxWidth().background(DeepGreen, RoundedCornerShape(28.dp)).padding(vertical = 28.dp, horizontal = 20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(68.dp).background(NixeroLime, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = DeepGreen, modifier = Modifier.size(40.dp))
+                }
+                Text("NEXORA", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("MARKET", color = NixeroLime, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                Text("Everything You Need, All in One Place.", color = Color.White, fontSize = 11.sp)
+            }
+        }
         Spacer(Modifier.height(28.dp))
-        Text("What is your country?", color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Apna country select karein", color = NixeroMuted, fontSize = 14.sp)
-        Spacer(Modifier.height(18.dp))
-        countries.forEach { (country, currency) ->
+        Text("Your Country", color = DeepGreen, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Select your country to start shopping", color = NixeroMuted, fontSize = 14.sp)
+        Spacer(Modifier.height(16.dp))
+        countries.forEach { (flag, country, currency) ->
             Card(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelectCountry(country) },
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (selectedCountry == country) LightGreen else Color.White
-                )
+                Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { onSelectCountry(country) },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = if (selectedCountry == country) LightGreen else Color.White),
+                border = if (selectedCountry == country) androidx.compose.foundation.BorderStroke(1.5.dp, DeepGreen) else null
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(country, color = DeepGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(currency, color = NixeroMuted, fontSize = 13.sp)
-                    if (selectedCountry == country) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = DeepGreen)
+                    Text(flag, fontSize = 25.sp)
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(country, color = DeepGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(currency, color = NixeroMuted, fontSize = 11.sp)
                     }
+                    if (selectedCountry == country) Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = DeepGreen)
+                    else Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NixeroMuted)
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        Text("Delivery options and currency depend on your selected country.", color = NixeroMuted, fontSize = 11.sp)
     }
 }
 
@@ -509,7 +524,7 @@ fun WelcomeScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("NIXERO", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("NEXORA", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                     Text("SHOP SMART • LIVE BETTER", color = NixeroMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             }
@@ -989,8 +1004,8 @@ fun ShoppingHome(
                     modifier = Modifier.weight(1f).clickable { onTab("Home") },
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("NIXERO", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                    Text("EVERYDAY MARKET", color = Color(0xFFE3D4FF), fontSize = 8.sp, letterSpacing = 1.sp)
+                    Text("NEXORA", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                    Text("MARKET • SHOP SMART", color = Color(0xFFE3D4FF), fontSize = 8.sp, letterSpacing = 1.sp)
                 }
                 IconButton(onClick = { onTab("Wishlist") }) {
                     Icon(Icons.Default.FavoriteBorder, "Wishlist", tint = Color.White)
@@ -1079,9 +1094,9 @@ fun ShoppingHome(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NIXERO PICKS", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                            Text("Everyday finds.\nFresh deals.", color = Color.White, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Explore the latest products in store", color = Color(0xFFE3D4FF), fontSize = 11.sp)
+                            Text("NEXORA PICKS", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("Big Saving.\nBig Happiness.", color = Color.White, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Discover 250+ sample products and more", color = Color(0xFFE3D4FF), fontSize = 11.sp)
                         }
                         Button(
                             onClick = { onTab("Categories") },
@@ -1157,7 +1172,7 @@ fun ShoppingHome(
                                     }
                                 }
                                 Divider(color = LightGreen)
-                                Text("250 SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("250+ SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                                 Text("Preview only • Har item NOT AVAILABLE hai", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 homeSamples.chunked(2).forEach { pair ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1262,7 +1277,7 @@ fun ShoppingHome(
                                         Spacer(Modifier.width(5.dp))
                                         Text("Back to shop")
                                     }
-                                    Text("NIXERO PRODUCT", color = FreshGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                    Text("NEXORA PRODUCT", color = FreshGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                                 }
                                 Card(
                                     Modifier.fillMaxWidth(),
@@ -3142,7 +3157,7 @@ fun OwnerDashboard(
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F3FF))) {
         Column(Modifier.fillMaxWidth().background(DeepGreen).padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("NIXERO", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("NEXORA", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text("Admin Dashboard", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("Your marketplace, beautifully managed", color = Color(0xFFE3D4FF), fontSize = 13.sp)
             Text(OWNER_EMAIL, color = Color(0xFFE3D4FF), fontSize = 11.sp)
