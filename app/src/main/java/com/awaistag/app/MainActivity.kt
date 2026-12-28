@@ -1508,7 +1508,7 @@ fun ShoppingHome(
                     }
                 }
 
-                "Messages" -> CustomerMessagesScreen(onLogin = { onTab("login") })
+                "Messages" -> CustomerMessagesScreen(onLogin = { onTab("login") }, onTab = onTab)
 
                 "My Profile" -> CustomerProfileScreen()
 
@@ -2005,25 +2005,23 @@ fun AccountMenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-fun CustomerMessagesScreen(onLogin: () -> Unit) {
+fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
     val user = FirebaseAuth.getInstance().currentUser
     val db = remember { FirebaseFirestore.getInstance() }
     var draft by remember { mutableStateOf("") }
     var messages by remember { mutableStateOf(listOf<SupportMessage>()) }
     var feedback by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var selectedSection by remember { mutableStateOf("Promos") }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
-        if (uid == null) {
-            onDispose { }
-        } else {
+        if (uid == null) onDispose { } else {
             val registration = db.collection("messages")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        feedback = "Messages load nahi hue. Firebase rules check karein."
-                    } else if (snapshot != null) {
+                    if (error != null) feedback = "Messages load nahi hue. Firebase rules check karein."
+                    else if (snapshot != null) {
                         messages = snapshot.documents.map { doc ->
                             SupportMessage(
                                 id = doc.id,
@@ -2040,65 +2038,167 @@ fun CustomerMessagesScreen(onLogin: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp)) {
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(NixeroLime, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.SupportAgent, null, tint = NixeroLime, modifier = Modifier.size(27.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("Nixero Support", fontSize = 19.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("Chat directly with the store admin", color = Color(0xFFDCE8E1), fontSize = 12.sp)
-                }
+    val promos = listOf(
+        Triple("Nixero Mega Deals! ✨", "Selected products par zabardast offers dekhein.", "https://images.unsplash.com/photo-1607082349566-187342175e2f?w=1200"),
+        Triple("Beauty & Care Picks 💜", "Daily care aur beauty collection explore karein.", "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=1200"),
+        Triple("Ghar Naya, Budget Set! 🏡", "Home aur living essentials Nixero par dekhein.", "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200")
+    )
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF6F4F8))) {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Messages", color = Color(0xFF24202A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = { selectedSection = "Chats" }) {
+                Icon(Icons.Default.DoneAll, null, tint = DeepGreen, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Mark all as read", color = DeepGreen, fontSize = 11.sp)
             }
         }
-        if (user == null) {
-            Spacer(Modifier.height(18.dp))
-            Text("Sign in to message the Nixero admin.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-            Text("Ask about products, orders or delivery. The store owner will reply here.", color = NixeroMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Login to start chat") }
-        } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)) {
-                items(messages) { message ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
-                        Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
-                            Column(Modifier.padding(10.dp)) {
-                                Text(if (message.sender == "customer") "You" else "Nixero Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(message.text, color = Color(0xFF26332A))
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 7.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            listOf(
+                Triple("Chats", Icons.Default.Chat, messages.count { it.sender == "support" }.coerceAtMost(99)),
+                Triple("Orders", Icons.Default.Inventory2, 0),
+                Triple("Alerts", Icons.Default.NotificationsActive, 0),
+                Triple("Promos", Icons.Default.Campaign, promos.size)
+            ).forEach { (label, icon, count) ->
+                Column(
+                    Modifier.weight(1f).clickable {
+                        if (label == "Orders") onTab("Orders") else selectedSection = label
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Box(
+                            Modifier.size(48.dp).background(
+                                when (label) {
+                                    "Chats" -> Color(0xFF12A989)
+                                    "Orders" -> Color(0xFF2868D7)
+                                    "Alerts" -> Color(0xFFE29A08)
+                                    else -> Color(0xFFE83D78)
+                                }, RoundedCornerShape(50)
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(25.dp)) }
+                        if (count > 0) {
+                            Box(Modifier.size(17.dp).background(Color.Red, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                Text(count.toString(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(5.dp))
+                    Text(label, color = if (selectedSection == label) DeepGreen else Color(0xFF45404A), fontSize = 12.sp, fontWeight = if (selectedSection == label) FontWeight.Bold else FontWeight.Normal)
                 }
             }
-            OutlinedTextField(
-                value = draft, onValueChange = { draft = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Message Nixero admin...") },
-                trailingIcon = {
-                    IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
-                        val textToSend = draft.trim()
-                        sending = true
-                        db.collection("messages").add(hashMapOf(
-                            "userId" to user.uid,
-                            "userEmail" to (user.email ?: ""),
-                            "text" to textToSend,
-                            "sender" to "customer",
-                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-                        )).addOnSuccessListener {
-                            draft = ""
-                            feedback = "Message send ho gaya."
-                            sending = false
-                        }.addOnFailureListener {
-                            feedback = "Send nahi hua. Firebase messages rules publish karna zaroori hai."
-                            sending = false
+        }
+        when (selectedSection) {
+            "Promos" -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item { Text("Latest updates", color = NixeroMuted, fontSize = 13.sp) }
+                items(promos) { promo ->
+                    Card(
+                        Modifier.fillMaxWidth().clickable { onTab("Categories") },
+                        shape = RoundedCornerShape(13.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(Modifier.padding(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(42.dp).background(Color(0xFFE83D78), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Campaign, null, tint = Color.White, modifier = Modifier.size(23.dp))
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(promo.first, color = Color(0xFF28232D), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("Nixero • Latest update", color = Color.Gray, fontSize = 11.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            AsyncImage(
+                                model = promo.third,
+                                contentDescription = promo.first,
+                                modifier = Modifier.fillMaxWidth().height(145.dp).background(LightGreen, RoundedCornerShape(9.dp))
+                            )
+                            Spacer(Modifier.height(7.dp))
+                            Text(promo.second, color = Color(0xFF77717C), fontSize = 12.sp)
+                            Text("Explore now  ›", color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                    }) { Icon(Icons.Default.Send, "Send", tint = DeepGreen) }
+                    }
                 }
-            )
-            Text(feedback, color = FreshGreen, fontSize = 12.sp)
+            }
+            "Chats" -> {
+                if (user == null) {
+                    Column(Modifier.fillMaxSize().padding(18.dp)) {
+                        Text("Sign in to message Nixero Support.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+                        Text("Products, orders aur delivery ke bare mein pooch sakte hain.", color = NixeroMuted, fontSize = 13.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Login to start chat") }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            if (messages.isEmpty()) item { Text("Abhi koi chat nahi. Nixero Support ko pehla message bhejein.", color = NixeroMuted, fontSize = 13.sp) }
+                            items(messages) { message ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
+                                    Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
+                                        Column(Modifier.padding(10.dp)) {
+                                            Text(if (message.sender == "customer") "You" else "Nixero Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Text(message.text, color = Color(0xFF26332A))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = draft, onValueChange = { draft = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Message Nixero admin...") },
+                            trailingIcon = {
+                                IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
+                                    val textToSend = draft.trim()
+                                    sending = true
+                                    db.collection("messages").add(hashMapOf(
+                                        "userId" to user.uid,
+                                        "userEmail" to (user.email ?: ""),
+                                        "text" to textToSend,
+                                        "sender" to "customer",
+                                        "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                    )).addOnSuccessListener {
+                                        draft = ""; feedback = "Message send ho gaya."; sending = false
+                                    }.addOnFailureListener {
+                                        feedback = "Send nahi hua. Firebase messages rules check karein."; sending = false
+                                    }
+                                }) { Icon(Icons.Default.Send, "Send", tint = DeepGreen) }
+                            }
+                        )
+                        Text(feedback, color = FreshGreen, fontSize = 12.sp)
+                    }
+                }
+            }
+            else -> LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
+                item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Icon(if (selectedSection == "Alerts") Icons.Default.NotificationsActive else Icons.Default.Inventory2, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
+                            Text(if (selectedSection == "Alerts") "Nixero Alerts" else "Your Orders", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (selectedSection == "Alerts") "Order status aur store updates yahan check karein."
+                                else "Apne orders aur unki delivery progress dekhne ke liye Orders kholein.",
+                                color = NixeroMuted, fontSize = 13.sp
+                            )
+                            Button(onClick = { onTab("Orders") }, modifier = Modifier.fillMaxWidth()) { Text("View Orders") }
+                        }
+                    }
+                }
+            }
         }
     }
 }
