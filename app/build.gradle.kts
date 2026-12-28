@@ -14,6 +14,14 @@ android {
         applicationId = "com.awaistag.app"
         minSdk = 23
         targetSdk = 35
+        versionCode = 5
+        versionName = "1.4"
+    }
+
+    defaultConfig {
+        applicationId = "com.awaistag.app"
+        minSdk = 23
+        targetSdk = 35
         versionCode = 4
         versionName = "1.3"
     }
