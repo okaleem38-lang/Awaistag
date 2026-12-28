@@ -85,6 +85,28 @@ data class SupportMessage(
     val createdAt: String
 )
 
+private fun parseNexoraCsvLine(line: String): List<String> {
+    val values = mutableListOf<String>()
+    val cell = StringBuilder()
+    var quoted = false
+    var i = 0
+    while (i < line.length) {
+        val ch = line[i]
+        if (ch == '"') {
+            if (quoted && i + 1 < line.length && line[i + 1] == '"') {
+                cell.append('"')
+                i++
+            } else quoted = !quoted
+        } else if (ch == ',' && !quoted) {
+            values.add(cell.toString().trim())
+            cell.setLength(0)
+        } else cell.append(ch)
+        i++
+    }
+    values.add(cell.toString().trim())
+    return values
+}
+
 private fun postOrderStatusNotification(context: Context, orderId: String, status: String) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1711,6 +1733,34 @@ fun SellerCenterScreen() {
     var description by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Not applied") }
     var feedback by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            try {
+                val rows = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readLines() }
+                    ?: throw IllegalStateException("CSV file read nahi ho saki.")
+                var added = 0
+                var skipped = 0
+                rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
+                    val cells = parseNexoraCsvLine(line)
+                    val isHeader = index == 0 && cells.firstOrNull()?.trim()?.lowercase() in listOf("name", "product", "product name")
+                    if (isHeader) return@forEachIndexed
+                    val productName = cells.getOrNull(0)?.trim().orEmpty()
+                    val amount = cells.getOrNull(1)?.trim()?.toDoubleOrNull()
+                    val productCategory = cells.getOrNull(2)?.trim().orEmpty()
+                    val quantity = cells.getOrNull(3)?.trim()?.toIntOrNull()
+                    if (productName.length in 2..100 && amount != null && amount.isFinite() && amount > 0 &&
+                        productCategory.length in 2..80 && quantity != null && quantity in 0..10000000) {
+                        onAdd(productName, amount, productCategory, quantity)
+                        added++
+                    } else skipped++
+                }
+                feedback = "CSV import request: $added products. Skipped: $skipped. Firebase results operation message mein check karein."
+            } catch (error: Exception) {
+                feedback = "CSV import failed: ${error.localizedMessage ?: "File read error"}"
+            }
+        }
+    }
     var submitting by remember { mutableStateOf(false) }
     var productName by remember { mutableStateOf("") }
     var productPrice by remember { mutableStateOf("") }
@@ -2425,6 +2475,12 @@ fun OwnerDashboard(
                                 if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("failed", true)) Color.Red else FreshGreen, fontSize = 12.sp)
                             }
                         }
+                        OutlinedButton(
+                            onClick = { csvLauncher.launch("text/*") },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Import Products from CSV") }
+                        Text("CSV format: name, price, category, stock", color = Color.Gray, fontSize = 11.sp)
+                        Text("Daraz API ke baghair CSV se products bulk add karein. Header row optional hai.", color = Color.Gray, fontSize = 11.sp)
                         Text("Your Products (" + products.size + ")", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                     if (products.isEmpty()) item { Text("Abhi koi product add nahi hua.", color = Color.Gray) }
