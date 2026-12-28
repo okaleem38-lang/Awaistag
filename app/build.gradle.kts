@@ -1,4 +1,3 @@
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,16 +13,8 @@ android {
         applicationId = "com.awaistag.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
-    }
-
-    defaultConfig {
-        applicationId = "com.awaistag.app"
-        minSdk = 23
-        targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     compileOptions {
@@ -51,7 +42,6 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Firebase
     implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.android.gms:play-services-auth:21.3.0")
