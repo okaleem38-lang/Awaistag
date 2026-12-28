@@ -805,6 +805,7 @@ fun ShoppingHome(
     var checkoutPhone by remember { mutableStateOf("") }
     var checkoutAddress by remember { mutableStateOf("") }
     var selectedPaymentMethod by remember { mutableStateOf("Cash on Delivery") }
+    var selectedDeliveryMethod by remember { mutableStateOf("Standard Delivery") }
     var checkoutMessage by remember { mutableStateOf("") }
     var placingOrder by remember { mutableStateOf(false) }
     var checkoutOrderId by remember { mutableStateOf(java.util.UUID.randomUUID().toString()) }
@@ -1380,7 +1381,7 @@ fun ShoppingHome(
                             Text("My Cart", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
                             Text("${cart.size} items • Review your order", color = NixeroMuted, fontSize = 12.sp)
                             Text("Country: " + selectedCountry + " • Currency: " + (countryCurrency[selectedCountry] ?: "PKR"), color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            if (selectedCountry != "Pakistan") Text("International checkout is not active yet. Please select Pakistan to place a COD order.", color = Color(0xFF9A5A00), fontSize = 12.sp)
+                            if (selectedCountry != "Pakistan") Text("International order requests are accepted. Delivery and COD availability must be confirmed manually before dispatch. Product prices remain in PKR; currency conversion is not enabled.", color = Color(0xFF9A5A00), fontSize = 12.sp)
                         }
                     }
                     if (cart.isEmpty()) {
@@ -1428,10 +1429,17 @@ fun ShoppingHome(
                                     Spacer(Modifier.width(7.dp))
                                     Text("Delivery address", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 }
-                                Text("Enter your delivery address before placing the order.", color = NixeroMuted, fontSize = 12.sp)
+                                Text("Country: $selectedCountry. Enter a complete address including city, region/state and postal code.", color = NixeroMuted, fontSize = 12.sp)
                                 OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Receiver full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
-                                OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("House / Street / Area / City — complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                                OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("Street / Area / City / State / Postal Code") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                                Text("Delivery preference", color = DeepGreen, fontWeight = FontWeight.Bold)
+                                listOf("Standard Delivery", "Express Delivery").forEach { method ->
+                                    Row(Modifier.fillMaxWidth().clickable { selectedDeliveryMethod = method }, verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = selectedDeliveryMethod == method, onClick = { selectedDeliveryMethod = method })
+                                        Text(method + " (request only — availability and charges confirmed by seller)", color = NixeroMuted, fontSize = 12.sp)
+                                    }
+                                }
                             }
                         }
                         Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -1451,9 +1459,9 @@ fun ShoppingHome(
                                     )
                                     Column(Modifier.weight(1f)) {
                                         Text("Cash on Delivery", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-                                        Text("Pay when your order is delivered.", color = NixeroMuted, fontSize = 12.sp)
+                                        Text(if (selectedCountry == "Pakistan") "Pay when your order is delivered." else "International COD is not guaranteed; seller must confirm courier support before dispatch.", color = NixeroMuted, fontSize = 12.sp)
                                     }
-                                    Text("Available", color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (selectedCountry == "Pakistan") "Available" else "Confirm", color = if (selectedCountry == "Pakistan") FreshGreen else Color(0xFF9A5A00), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Divider(color = Color(0xFFE7ECE8))
                                 Row(
@@ -1499,14 +1507,12 @@ fun ShoppingHome(
                                             "quantity" to cart.count { it.id == product.id }
                                         )
                                     }
-                                    if (selectedCountry != "Pakistan") {
-                                        placingOrder = false
-                                        checkoutMessage = "International delivery is not active yet. Please select Pakistan."
-                                        return@Button
-                                    }
                                     val orderData = hashMapOf<String, Any>(
                                         "country" to selectedCountry,
                                         "currency" to (countryCurrency[selectedCountry] ?: "PKR"),
+                                        "priceCurrency" to "PKR",
+                                        "deliveryMethod" to selectedDeliveryMethod,
+                                        "deliveryConfirmationRequired" to (selectedCountry != "Pakistan"),
                                         "userId" to user.uid,
                                         "userEmail" to (user.email ?: ""),
                                         "customerName" to checkoutName.trim(),
@@ -1516,7 +1522,8 @@ fun ShoppingHome(
                                         "total" to cart.sumOf { it.price },
                                         "deliveryAddress" to checkoutAddress.trim(),
                                         "status" to "Pending",
-                                        "paymentMethod" to "Cash on Delivery",
+                                        "paymentMethod" to selectedPaymentMethod,
+                                        "paymentConfirmationRequired" to (selectedCountry != "Pakistan"),
                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                     )
                                     firestore.collection("orders").document(checkoutOrderId).set(orderData)
