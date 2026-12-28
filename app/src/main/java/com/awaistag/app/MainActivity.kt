@@ -791,7 +791,15 @@ fun ShoppingHome(
             ShopProduct("demo-puzzle", "Family Puzzle Game", 1199.0, "Toys & Games", 12, "https://images.unsplash.com/photo-1606503153255-59d8b8b821e2?w=700"),
             ShopProduct("demo-notebook", "Premium Notebook Set", 899.0, "Books & Stationery", 25, "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=700"),
             ShopProduct("demo-carholder", "Car Phone Holder", 1399.0, "Auto Accessories", 17, "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=700"),
-            ShopProduct("demo-babytoy", "Baby Soft Toy Set", 1699.0, "Kids & Baby", 9, "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=700")
+            ShopProduct("demo-babytoy", "Baby Soft Toy Set", 1699.0, "Kids & Baby", 9, "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=700"),
+            ShopProduct("demo-monitor", "24-inch Full HD Monitor", 24999.0, "Tech & Gadgets", 6, "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=700"),
+            ShopProduct("demo-kurta", "Men's Casual Cotton Kurta", 2199.0, "Fashion Studio", 14, "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=700"),
+            ShopProduct("demo-chair", "Ergonomic Study Chair", 8999.0, "Home & Decor", 4, "https://images.unsplash.com/photo-1509941943102-10c232535736?w=700"),
+            ShopProduct("demo-blender", "Compact Kitchen Blender", 3799.0, "Daily Essentials", 7, "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=700"),
+            ShopProduct("demo-book", "Beginner English Learning Book", 750.0, "Books & Stationery", 20, "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=700"),
+            ShopProduct("demo-dumbbells", "Adjustable Dumbbell Pair", 4999.0, "Sports & Fitness", 5, "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=700"),
+            ShopProduct("demo-carvacuum", "Portable Car Vacuum Cleaner", 3299.0, "Auto Accessories", 8, "https://images.unsplash.com/photo-1558317374-067fb5f30001?w=700"),
+            ShopProduct("demo-lunchbox", "Insulated Lunch Box", 1199.0, "Daily Essentials", 18, "https://images.unsplash.com/photo-1607622750671-6cd9a99eabd4?w=700")
         )
     }
     val displayProducts = if (products.isEmpty()) sampleProducts else products
