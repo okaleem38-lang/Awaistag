@@ -472,7 +472,7 @@ fun CountrySelectionScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(68.dp).background(NixeroLime, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = DeepGreen, modifier = Modifier.size(40.dp))
+                    Text("NM", color = DeepGreen, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp)
                 }
                 Text("NEXORA", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text("MARKET", color = NixeroLime, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
