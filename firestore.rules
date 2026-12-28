@@ -13,7 +13,7 @@ service cloud.firestore {
 
     function isValidCustomerSettings() {
       return request.resource.data.keys().hasOnly([
-          "notifications", "language", "recentlyViewed"
+          "notifications", "language", "recentlyViewed", "country"
         ])
         && (!("notifications" in request.resource.data)
           || request.resource.data.notifications is bool)
@@ -22,7 +22,12 @@ service cloud.firestore {
             && request.resource.data.language.size() <= 40))
         && (!("recentlyViewed" in request.resource.data)
           || (request.resource.data.recentlyViewed is list
-            && request.resource.data.recentlyViewed.size() <= 100));
+            && request.resource.data.recentlyViewed.size() <= 100))
+        && (!("country" in request.resource.data)
+          || request.resource.data.country in [
+            "Pakistan", "United States", "United Kingdom", "France",
+            "Germany", "India", "Nepal"
+          ]);
     }
 
     match /products/{productId} {
@@ -173,7 +178,8 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.keys().hasAll([
           "userId", "userEmail", "customerName", "phone", "address",
-          "items", "total", "status", "paymentMethod", "createdAt"
+          "items", "total", "status", "paymentMethod", "createdAt",
+          "country", "currency"
         ])
         && request.resource.data.keys().hasOnly([
           "userId", "userEmail", "customerName", "phone", "address",
