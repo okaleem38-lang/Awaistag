@@ -1772,34 +1772,6 @@ fun SellerCenterScreen() {
     var description by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Not applied") }
     var feedback by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            try {
-                val rows = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readLines() }
-                    ?: throw IllegalStateException("CSV file read nahi ho saki.")
-                var added = 0
-                var skipped = 0
-                rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
-                    val cells = parseNixeroCsvLine(line)
-                    val isHeader = index == 0 && (cells.firstOrNull()?.trim()?.lowercase()?.let { it in listOf("name", "product", "product name") } == true)
-                    if (isHeader) return@forEachIndexed
-                    val productName = cells.getOrNull(0)?.trim().orEmpty()
-                    val amount = cells.getOrNull(1)?.trim()?.toDoubleOrNull()
-                    val productCategory = cells.getOrNull(2)?.trim().orEmpty()
-                    val quantity = cells.getOrNull(3)?.trim()?.toIntOrNull()
-                    if (productName.length in 2..100 && amount != null && amount.isFinite() && amount > 0 &&
-                        productCategory.length in 2..80 && quantity != null && quantity in 0..10000000) {
-                        onAdd(productName, amount, productCategory, quantity)
-                        added++
-                    } else skipped++
-                }
-                feedback = "CSV import request: $added products. Skipped: $skipped. Firebase results operation message mein check karein."
-            } catch (error: Exception) {
-                feedback = "CSV import failed: ${error.localizedMessage ?: "File read error"}"
-            }
-        }
-    }
     var submitting by remember { mutableStateOf(false) }
     var productName by remember { mutableStateOf("") }
     var productPrice by remember { mutableStateOf("") }
@@ -2370,6 +2342,34 @@ fun OwnerDashboard(
     var stockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var replyDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var feedback by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            try {
+                val rows = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readLines() }
+                    ?: throw IllegalStateException("CSV file read nahi ho saki.")
+                var added = 0
+                var skipped = 0
+                rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
+                    val cells = parseNixeroCsvLine(line)
+                    val isHeader = index == 0 && (cells.firstOrNull()?.trim()?.lowercase()?.let { it in listOf("name", "product", "product name") } == true)
+                    if (isHeader) return@forEachIndexed
+                    val productName = cells.getOrNull(0)?.trim().orEmpty()
+                    val amount = cells.getOrNull(1)?.trim()?.toDoubleOrNull()
+                    val productCategory = cells.getOrNull(2)?.trim().orEmpty()
+                    val quantity = cells.getOrNull(3)?.trim()?.toIntOrNull()
+                    if (productName.length in 2..100 && amount != null && amount.isFinite() && amount > 0 &&
+                        productCategory.length in 2..80 && quantity != null && quantity in 0..10000000) {
+                        onAdd(productName, amount, productCategory, quantity)
+                        added++
+                    } else skipped++
+                }
+                feedback = "CSV import request: $added products. Skipped: $skipped. Firebase results operation message mein check karein."
+            } catch (error: Exception) {
+                feedback = "CSV import failed: ${error.localizedMessage ?: "File read error"}"
+            }
+        }
+    }
     var sellers by remember { mutableStateOf(listOf<com.google.firebase.firestore.DocumentSnapshot>()) }
     DisposableEffect(Unit) {
         val reg = FirebaseFirestore.getInstance().collection("sellerApplications").addSnapshotListener { snap, error ->
