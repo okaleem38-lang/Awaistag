@@ -2041,9 +2041,11 @@ fun NixeroMallScreen(
                             OutlinedButton(
                                 onClick = {
                                     val query = java.net.URLEncoder.encode(listing.name, "UTF-8")
-                                    val url = if (listing.source == "Daraz" && listing.price != null) {
-                                        "https://www.daraz.pk/catalog/?q=$query"
-                                    } else listing.sourceUrl
+                                    val url = when {
+                                        listing.source.startsWith("Amazon") -> "${listing.sourceUrl.trimEnd('/')}/s?k=$query"
+                                        listing.source == "Daraz" && listing.price != null -> "https://www.daraz.pk/catalog/?q=$query"
+                                        else -> listing.sourceUrl
+                                    }
                                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
                                 },
                                 modifier = Modifier.fillMaxWidth(),
