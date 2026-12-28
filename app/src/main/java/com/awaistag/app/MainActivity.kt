@@ -1985,7 +1985,33 @@ fun NixeroMallScreen(
         DarazExternalListing("Men's Casual T-Shirt", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
         DarazExternalListing("Hair Care Shampoo", null, "Beauty & Care", "Bagallery", "https://www.bagallery.com/"),
         DarazExternalListing("Yoga Mat", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("School Backpack", null, "Kids & Baby", "Daraz Pakistan", "https://www.daraz.pk/")
+        DarazExternalListing("School Backpack", null, "Kids & Baby", "Daraz Pakistan", "https://www.daraz.pk/"),
+        // Additional real-world product types for seller discovery; not stock-confirmed or directly purchasable.
+        DarazExternalListing("USB-C Fast Charger 30W", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Bluetooth Over-Ear Headphones", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Smart Watch", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
+        DarazExternalListing("Wireless Mouse", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
+        DarazExternalListing("Portable Mini Power Bank", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Casual Kurti", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Crossbody Handbag", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Everyday Flats", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Printed Scarf", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Unstitched Suit", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Boys Pullover Hoodie", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Boys Puffer Jacket", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Boys Casual Jeans", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Boys Graphic T-Shirt", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Boys Sports Tracksuit", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Training Boxing Gloves", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Punching Bag", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Mouthguard for Sports", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Hand Wraps for Boxing", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Training Skipping Rope", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Non-Stick Frying Pan", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Stainless Steel Cooking Pot Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Kitchen Knife and Utensil Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Food Storage Container Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Electric Hand Blender", null, "Home & Decor", "Telemart", "https://www.telemart.pk/")
     ).filterNot { external ->
         products.any { it.name.trim().equals(external.name.trim(), ignoreCase = true) }
     }
