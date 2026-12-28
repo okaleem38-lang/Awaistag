@@ -723,6 +723,20 @@ fun AccountScreen(
     }
 }
 
+private fun categoryImageUrl(name: String): String = when (name) {
+    "Tech & Gadgets" -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600"
+    "Fashion Studio" -> "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"
+    "Home & Decor" -> "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600"
+    "Beauty & Care" -> "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=600"
+    "Daily Essentials" -> "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=600"
+    "Sports & Fitness" -> "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600"
+    "Toys & Games" -> "https://images.unsplash.com/photo-1558877385-81a1d6f9c7f4?w=600"
+    "Books & Stationery" -> "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=600"
+    "Auto Accessories" -> "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600"
+    "Kids & Baby" -> "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=600"
+    else -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600"
+}
+
 @Composable
 fun ShoppingHome(
     page: String,
@@ -750,6 +764,18 @@ fun ShoppingHome(
         ShopCategory("Auto Accessories", Icons.Default.DirectionsCar),
         ShopCategory("Kids & Baby", Icons.Default.ChildCare)
     )
+
+    val sampleProducts = remember {
+        listOf(
+            ShopProduct("demo-headphones", "Wireless Bluetooth Headphones", 3499.0, "Tech & Gadgets", 12, "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700"),
+            ShopProduct("demo-watch", "Smart Fitness Watch", 5999.0, "Tech & Gadgets", 8, "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700"),
+            ShopProduct("demo-shoes", "Everyday Sports Sneakers", 4299.0, "Fashion Studio", 15, "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700"),
+            ShopProduct("demo-bag", "Classic Everyday Backpack", 2899.0, "Fashion Studio", 10, "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700"),
+            ShopProduct("demo-lamp", "Minimal Desk Lamp", 2499.0, "Home & Decor", 7, "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=700"),
+            ShopProduct("demo-skincare", "Daily Care Set", 1899.0, "Beauty & Care", 9, "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=700")
+        )
+    }
+    val displayProducts = if (products.isEmpty()) sampleProducts else products
 
     var search by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("Recommended") }
@@ -1443,7 +1469,7 @@ fun ShoppingHome(
                 "Seller Center" -> SellerCenterScreen()
 
                 else -> {
-                    val matchingProducts = products.filter {
+                    val matchingProducts = displayProducts.filter {
                         (selectedCategory.isBlank() || it.category == selectedCategory) &&
                             (search.isBlank() ||
                                 it.name.contains(search.trim(), true) ||
@@ -1516,16 +1542,15 @@ fun ShoppingHome(
                             ) {
                                 categories.forEach { category ->
                                     Card(
-                                        modifier = Modifier.width(92.dp).clickable { onCategory(category.name) },
-                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.width(112.dp).clickable { onCategory(category.name) },
+                                        shape = RoundedCornerShape(17.dp),
                                         colors = CardDefaults.cardColors(containerColor = Color.White)
                                     ) {
-                                        Column(
-                                            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 5.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Icon(category.icon, null, tint = FreshGreen, modifier = Modifier.size(25.dp))
-                                            Spacer(Modifier.height(5.dp))
+                                        Column(Modifier.fillMaxWidth().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Box(Modifier.fillMaxWidth().height(78.dp).background(LightGreen, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                                AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxSize())
+                                            }
+                                            Spacer(Modifier.height(7.dp))
                                             Text(category.name, color = DeepGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                         }
                                     }
@@ -1703,8 +1728,8 @@ fun ShoppingHome(
                                                     }) {
                                                         Icon(Icons.Default.FavoriteBorder, "Add to wishlist", tint = DeepGreen)
                                                     }
-                                                    IconButton(onClick = { onAddCart(product) }, enabled = product.stock > 0) {
-                                                        Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = if (product.stock > 0) DeepGreen else Color.Gray)
+                                                    IconButton(onClick = { if (!product.id.startsWith("demo-")) onAddCart(product) }, enabled = product.stock > 0 && !product.id.startsWith("demo-")) {
+                                                        Icon(Icons.Default.AddShoppingCart, "Add to cart", tint = if (product.stock > 0 && !product.id.startsWith("demo-")) DeepGreen else Color.Gray)
                                                     }
                                                 }
                                             }
