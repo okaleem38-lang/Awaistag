@@ -781,6 +781,20 @@ fun ShoppingHome(
 
     val displayProducts = products
 
+    var selectedCountry by remember { mutableStateOf("Pakistan") }
+    var countryMenuExpanded by remember { mutableStateOf(false) }
+    val supportedCountries = listOf("Pakistan", "United States", "United Kingdom", "France", "Germany", "India", "Nepal")
+    val countryCurrency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "France" to "EUR", "Germany" to "EUR", "India" to "INR", "Nepal" to "NPR")
+    val signedInForCountry = FirebaseAuth.getInstance().currentUser
+    LaunchedEffect(signedInForCountry?.uid) {
+        if (signedInForCountry != null) {
+            FirebaseFirestore.getInstance().collection("customerSettings").document(signedInForCountry.uid).get()
+                .addOnSuccessListener { doc ->
+                    val saved = doc.getString("country")
+                    if (saved in supportedCountries) selectedCountry = saved ?: "Pakistan"
+                }
+        }
+    }
     var search by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("Recommended") }
     var sortExpanded by remember { mutableStateOf(false) }
@@ -928,6 +942,30 @@ fun ShoppingHome(
             }
 
             if (page == "Home") {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("SHOPPING COUNTRY", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Box {
+                            OutlinedButton(onClick = { countryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(selectedCountry + " • " + (countryCurrency[selectedCountry] ?: "PKR"))
+                                Spacer(Modifier.weight(1f))
+                                Icon(Icons.Default.ArrowDropDown, null)
+                            }
+                            DropdownMenu(expanded = countryMenuExpanded, onDismissRequest = { countryMenuExpanded = false }) {
+                                supportedCountries.forEach { country ->
+                                    DropdownMenuItem(text = { Text(country + " (" + countryCurrency[country] + ")") }, onClick = {
+                                        selectedCountry = country
+                                        countryMenuExpanded = false
+                                        val user = FirebaseAuth.getInstance().currentUser
+                                        if (user != null) FirebaseFirestore.getInstance().collection("customerSettings").document(user.uid)
+                                            .set(hashMapOf("country" to country), com.google.firebase.firestore.SetOptions.merge())
+                                    })
+                                }
+                            }
+                        }
+                        Text(if (selectedCountry == "Pakistan") "Pakistan COD checkout enabled." else "International country selected. Orders and delivery are not enabled here yet.", color = if (selectedCountry == "Pakistan") FreshGreen else Color(0xFF9A5A00), fontSize = 11.sp)
+                    }
+                }
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
@@ -1341,6 +1379,8 @@ fun ShoppingHome(
                         Column(Modifier.fillMaxWidth()) {
                             Text("My Cart", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
                             Text("${cart.size} items • Review your order", color = NixeroMuted, fontSize = 12.sp)
+                            Text("Country: " + selectedCountry + " • Currency: " + (countryCurrency[selectedCountry] ?: "PKR"), color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            if (selectedCountry != "Pakistan") Text("International checkout is not active yet. Please select Pakistan to place a COD order.", color = Color(0xFF9A5A00), fontSize = 12.sp)
                         }
                     }
                     if (cart.isEmpty()) {
@@ -1459,7 +1499,14 @@ fun ShoppingHome(
                                             "quantity" to cart.count { it.id == product.id }
                                         )
                                     }
+                                    if (selectedCountry != "Pakistan") {
+                                        placingOrder = false
+                                        checkoutMessage = "International delivery is not active yet. Please select Pakistan."
+                                        return@Button
+                                    }
                                     val orderData = hashMapOf<String, Any>(
+                                        "country" to selectedCountry,
+                                        "currency" to (countryCurrency[selectedCountry] ?: "PKR"),
                                         "userId" to user.uid,
                                         "userEmail" to (user.email ?: ""),
                                         "customerName" to checkoutName.trim(),
