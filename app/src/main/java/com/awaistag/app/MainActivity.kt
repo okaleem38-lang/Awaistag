@@ -1032,8 +1032,8 @@ fun ShoppingHome(
                                                 }
                                             }
                                             Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2)
-                                            Text("Rs. \u0024{"%.0f".format(product.price)}", color = Color(0xFFE65B25), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                                            Text("Stock: \u0024{product.stock}", color = FreshGreen, fontSize = 10.sp)
+                                            Text("Rs. " + product.price.toInt().toString(), color = Color(0xFFE65B25), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                            Text("Stock: " + product.stock.toString(), color = FreshGreen, fontSize = 10.sp)
                                             Button(
                                                 onClick = { onAddCart(product) },
                                                 modifier = Modifier.fillMaxWidth(),
