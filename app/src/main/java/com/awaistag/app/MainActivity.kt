@@ -64,6 +64,13 @@ data class ShopProduct(
     val imageUrl: String = ""
 )
 
+private data class DarazExternalListing(
+    val name: String,
+    val price: Int,
+    val category: String
+)
+
+
 data class AdminOrder(
     val id: String,
     val customerName: String,
@@ -1798,6 +1805,22 @@ fun NixeroMallScreen(
     onOpenProduct: (ShopProduct) -> Unit,
     onAddCart: (ShopProduct) -> Unit
 ) {
+    val context = LocalContext.current
+    // Snapshot examples from public Daraz listings. Prices are indicative; stock is not verified.
+    val darazListings = listOf(
+        DarazExternalListing("Mobile Phone Stand / Retractable Holder", 261, "Tech & Gadgets"),
+        DarazExternalListing("Lenovo HEO5X Bluetooth Neckband", 320, "Tech & Gadgets"),
+        DarazExternalListing("M10 Wireless Bluetooth Earbuds", 599, "Tech & Gadgets"),
+        DarazExternalListing("120W Type-C Data Cable", 299, "Tech & Gadgets"),
+        DarazExternalListing("Portable Air Humidifier", 464, "Home & Decor"),
+        DarazExternalListing("Foldable 24-Cell Storage Organizer", 224, "Home & Decor"),
+        DarazExternalListing("Microwave Oven Dust Cover", 349, "Home & Decor"),
+        DarazExternalListing("Laptop Multi-Pocket Backpack", 399, "Fashion Studio"),
+        DarazExternalListing("Men's Slim Bifold Wallet", 259, "Fashion Studio"),
+        DarazExternalListing("Unisex Winter Wool Beanie", 379, "Fashion Studio")
+    ).filterNot { external ->
+        products.any { it.name.trim().equals(external.name.trim(), ignoreCase = true) }
+    }
     val brandCollections = listOf(
         "Nixero Tech" to "Tech & Gadgets",
         "Nixero Style" to "Fashion Studio",
@@ -1904,6 +1927,47 @@ fun NixeroMallScreen(
                 if (rowProducts.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+
+        item {
+            Text("Explore Daraz Listings", color = Color(0xFF21172B), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Public listing price snapshots • Stock not verified", color = NixeroMuted, fontSize = 11.sp)
+            Text("Yeh external listings hain. Price aur availability Daraz par change ho sakti hai; Nixero cart mein add nahi hotay.", color = NixeroMuted, fontSize = 11.sp)
+        }
+        items(darazListings.chunked(2)) { rowListings ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowListings.forEach { listing ->
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(13.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                Modifier.fillMaxWidth().height(88.dp).background(LightGreen, RoundedCornerShape(9.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.OpenInNew, null, tint = DeepGreen, modifier = Modifier.size(34.dp))
+                            }
+                            Text(listing.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
+                            Text(listing.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
+                            Text("Daraz listed: Rs. ${listing.price}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Stock: check on Daraz", color = NixeroMuted, fontSize = 10.sp)
+                            OutlinedButton(
+                                onClick = {
+                                    val query = java.net.URLEncoder.encode(listing.name, "UTF-8")
+                                    val url = "https://www.daraz.pk/catalog/?q=$query"
+                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp)
+                            ) { Text("View on Daraz", fontSize = 10.sp) }
+                        }
+                    }
+                }
+                if (rowListings.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
     }
 }
 
