@@ -1252,43 +1252,67 @@ fun ShoppingHome(
                 }
 
                 "Cart" -> LazyColumn(
-                    Modifier.fillMaxSize().padding(16.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        Text("My Cart (${cart.size})", fontSize = 22.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+                        Column(Modifier.fillMaxWidth()) {
+                            Text("My Cart", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Text("${cart.size} items • Review your order", color = NixeroMuted, fontSize = 12.sp)
+                        }
+                    }
+                    if (cart.isEmpty()) {
+                        item {
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.ShoppingCart, null, tint = DeepGreen, modifier = Modifier.size(42.dp))
+                                    Text("Your cart is empty", color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    Text("Products add karein aur yahan checkout karein.", color = NixeroMuted, fontSize = 12.sp)
+                                    Button(onClick = { onTab("Home") }) { Text("Continue Shopping") }
+                                }
+                            }
+                        }
                     }
                     items(cart.distinctBy { it.id }) { product ->
                         val quantity = cart.count { it.id == product.id }
-                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
-                                    Text("Rs. ${product.price} each")
-                                    Text("Subtotal: Rs. ${product.price * quantity}", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = { onRemoveCart(product) }) {
-                                        Icon(Icons.Default.Remove, contentDescription = "Decrease quantity")
+                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (product.imageUrl.isNotBlank()) {
+                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.size(92.dp).background(Color(0xFFF5F0FC), RoundedCornerShape(10.dp)))
+                                } else {
+                                    Box(Modifier.size(92.dp).background(Color(0xFFF5F0FC), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen)
                                     }
-                                    Text(quantity.toString(), fontWeight = FontWeight.Bold)
-                                    IconButton(
-                                        onClick = { onAddCart(product) },
-                                        enabled = quantity < (products.firstOrNull { it.id == product.id }?.stock ?: 0)
-                                    ) {
-                                        Icon(Icons.Default.Add, contentDescription = "Increase quantity")
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(product.name, color = DeepGreen, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                    Text(product.category, color = NixeroMuted, fontSize = 11.sp)
+                                    Text("Rs. ${"%.0f".format(product.price)}", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    Text("Subtotal: Rs. ${"%.0f".format(product.price * quantity)}", color = NixeroMuted, fontSize = 11.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { onRemoveCart(product) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Remove, "Decrease quantity") }
+                                        Text(quantity.toString(), fontWeight = FontWeight.Bold)
+                                        IconButton(onClick = { onAddCart(product) }, enabled = quantity < (products.firstOrNull { it.id == product.id }?.stock ?: 0), modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Add, "Increase quantity") }
                                     }
                                 }
                             }
                         }
                     }
                     item {
-                        Text("Total: Rs. ${cart.sumOf { it.price }}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Delivery details", color = DeepGreen, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
-                        OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("Complete delivery address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.LocationOn, null, tint = DeepGreen)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("Delivery address", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                }
+                                Text("Order place karne se pehle apna delivery address enter karein.", color = NixeroMuted, fontSize = 12.sp)
+                                OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Receiver full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+                                OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("House / Street / Area / City — complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                            }
+                        }
+                        Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -1344,13 +1368,13 @@ fun ShoppingHome(
                                 } else {
                                     placingOrder = true
                                     checkoutMessage = ""
-                                    val itemData = cart.map { product ->
+                                    val itemData = cart.distinctBy { it.id }.map { product ->
                                         hashMapOf<String, Any>(
                                             "productId" to product.id,
                                             "name" to product.name,
                                             "price" to product.price,
                                             "category" to product.category,
-                                            "quantity" to 1
+                                            "quantity" to cart.count { it.id == product.id }
                                         )
                                     }
                                     val orderData = hashMapOf<String, Any>(
@@ -1361,6 +1385,7 @@ fun ShoppingHome(
                                         "address" to checkoutAddress.trim(),
                                         "items" to itemData,
                                         "total" to cart.sumOf { it.price },
+                                        "deliveryAddress" to checkoutAddress.trim(),
                                         "status" to "Pending",
                                         "paymentMethod" to "Cash on Delivery",
                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
