@@ -325,10 +325,15 @@ fun NixeroApp() {
                             .addOnSuccessListener { adminOperationMessage = "Order status updated to $status." }
                             .addOnFailureListener { error -> adminOperationMessage = "Order update failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
-                    onAdd = { name, price, category, stock ->
+                    onAdd = { name, price, category, stock, isDaraz ->
+                        val commission = if (isDaraz) price * 0.05 else 0.0
                         val data = hashMapOf(
                             "name" to name,
-                            "price" to price.toString(),
+                            "price" to (price + commission).toString(),
+                            "basePrice" to price,
+                            "source" to if (isDaraz) "Daraz (manual import)" else "Nixero",
+                            "commissionRate" to if (isDaraz) 5 else 0,
+                            "commissionAmount" to commission,
                             "category" to category,
                             "stock" to stock
                         )
@@ -2437,13 +2442,14 @@ fun CustomerRecentlyViewedScreen(
 fun OwnerDashboard(
     products: List<ShopProduct>, orders: List<AdminOrder>, messages: List<SupportMessage>,
     operationMessage: String, onReplyMessage: (String, String, String) -> Unit,
-    onUpdateOrder: (AdminOrder, String) -> Unit, onAdd: (String, Double, String, Int) -> Unit,
+    onUpdateOrder: (AdminOrder, String) -> Unit, onAdd: (String, Double, String, Int, Boolean) -> Unit,
     onUpdateStock: (ShopProduct, Int) -> Unit, onDelete: (ShopProduct) -> Unit, onLogout: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var stock by remember { mutableStateOf("10") }
     var category by remember { mutableStateOf("Tech & Gadgets") }
+    var isDarazProduct by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var section by remember { mutableStateOf("Overview") }
     var stockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
@@ -2467,7 +2473,7 @@ fun OwnerDashboard(
                     val quantity = cells.getOrNull(3)?.trim()?.toIntOrNull()
                     if (productName.length in 2..100 && amount != null && amount.isFinite() && amount > 0 &&
                         productCategory.length in 2..80 && quantity != null && quantity in 0..10000000) {
-                        onAdd(productName, amount, productCategory, quantity)
+                        onAdd(productName, amount, productCategory, quantity, false)
                         added++
                     } else skipped++
                 }
@@ -2608,6 +2614,15 @@ fun OwnerDashboard(
                                         categories.forEach { c -> DropdownMenuItem(text = { Text(c) }, onClick = { category = c; expanded = false }) }
                                     }
                                 }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = isDarazProduct, onCheckedChange = { isDarazProduct = it })
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Daraz product", fontWeight = FontWeight.SemiBold, color = DeepGreen)
+                                        Text("5% commission automatically add hogi (manual product details)", fontSize = 11.sp, color = Color.Gray)
+                                    }
+                                }
+                                val enteredPrice = price.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                                Text("Nixero price: Rs. " + "%.2f".format(enteredPrice * (if (isDarazProduct) 1.05 else 1.0)), color = DeepGreen, fontWeight = FontWeight.Bold)
                                 Button(onClick = {
                                     val amount = price.toDoubleOrNull()
                                     val qty = stock.toIntOrNull()
@@ -2615,7 +2630,7 @@ fun OwnerDashboard(
                                         name.trim().length !in 2..100 -> feedback = "Product name 2 se 100 characters ka hona chahiye."
                                         amount == null || !amount.isFinite() || amount <= 0 -> feedback = "Valid positive price enter karein."
                                         qty == null || qty !in 0..10000000 -> feedback = "Valid stock quantity enter karein."
-                                        else -> { feedback = ""; onAdd(name.trim(), amount, category, qty); name = ""; price = ""; stock = "10" }
+                                        else -> { feedback = ""; onAdd(name.trim(), amount, category, qty, isDarazProduct); name = ""; price = ""; stock = "10"; isDarazProduct = false }
                                     }
                                 }, modifier = Modifier.fillMaxWidth()) { Text("Add Product") }
                                 if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("failed", true)) Color.Red else FreshGreen, fontSize = 12.sp)
