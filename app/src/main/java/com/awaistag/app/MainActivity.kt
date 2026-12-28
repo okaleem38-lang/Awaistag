@@ -967,7 +967,7 @@ fun ShoppingHome(
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).then(if (page == "Home") Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
             Row(
                 Modifier.fillMaxWidth()
                     .background(DeepGreen)
