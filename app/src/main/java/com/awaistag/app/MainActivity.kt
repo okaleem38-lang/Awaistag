@@ -230,7 +230,7 @@ fun NixeroApp() {
         val registration = db.collection("products")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    productLoadError = "Products load nahi huay: ${error.localizedMessage ?: "Firebase error"}"
+                    productLoadError = "Unable to load products: ${error.localizedMessage ?: "Please try again later."}"
                 } else if (snapshot != null) {
                     productLoadError = ""
                     products = snapshot.documents.mapNotNull { document ->
@@ -380,7 +380,7 @@ fun NixeroApp() {
                 onAddCart = { product ->
                     val latest = products.firstOrNull { it.id == product.id }
                     when {
-                        latest == null -> adminOperationMessage = "Product ab available nahi."
+                        latest == null -> adminOperationMessage = "This product is no longer available."
                         latest.stock <= cart.count { it.id == product.id } -> adminOperationMessage = "Is product ka available stock khatam hai."
                         else -> cart = cart + latest
                     }
@@ -1098,11 +1098,11 @@ fun ShoppingHome(
                                 }
                                 OutlinedButton(onClick = {
                                     val user = firebaseAuth.currentUser
-                                    if (user == null) wishlistFeedback = "Wishlist ke liye login karein."
+                                    if (user == null) wishlistFeedback = "Please log in to use your wishlist."
                                     else firestore.collection("wishlists").document(user.uid).collection("items").document(product.id)
                                         .set(hashMapOf("productId" to product.id, "name" to product.name, "price" to product.price, "category" to product.category, "savedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
-                                        .addOnSuccessListener { wishlistFeedback = "Wishlist mein save ho gaya." }
-                                        .addOnFailureListener { wishlistFeedback = "Wishlist save nahi hui. Firebase rules check karein." }
+                                        .addOnSuccessListener { wishlistFeedback = "Added to your wishlist." }
+                                        .addOnFailureListener { wishlistFeedback = "Couldn't save your wishlist item. Please try again later." }
                                 }, modifier = Modifier.fillMaxWidth()) {
                                     Icon(Icons.Default.FavoriteBorder, null)
                                     Spacer(Modifier.width(8.dp))
@@ -1277,7 +1277,7 @@ fun ShoppingHome(
                                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Default.ShoppingCart, null, tint = DeepGreen, modifier = Modifier.size(42.dp))
                                     Text("Your cart is empty", color = DeepGreen, fontWeight = FontWeight.Bold)
-                                    Text("Products add karein aur yahan checkout karein.", color = NixeroMuted, fontSize = 12.sp)
+                                    Text("Add products to your cart and check out here.", color = NixeroMuted, fontSize = 12.sp)
                                     Button(onClick = { onTab("Home") }) { Text("Continue Shopping") }
                                 }
                             }
@@ -1316,7 +1316,7 @@ fun ShoppingHome(
                                     Spacer(Modifier.width(7.dp))
                                     Text("Delivery address", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 }
-                                Text("Order place karne se pehle apna delivery address enter karein.", color = NixeroMuted, fontSize = 12.sp)
+                                Text("Enter your delivery address before placing the order.", color = NixeroMuted, fontSize = 12.sp)
                                 OutlinedTextField(value = checkoutName, onValueChange = { checkoutName = it }, label = { Text("Receiver full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                                 OutlinedTextField(value = checkoutPhone, onValueChange = { checkoutPhone = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
                                 OutlinedTextField(value = checkoutAddress, onValueChange = { checkoutAddress = it }, label = { Text("House / Street / Area / City — complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
@@ -1361,20 +1361,20 @@ fun ShoppingHome(
                             onClick = {
                                 val user = firebaseAuth.currentUser
                                 if (user == null) {
-                                    checkoutMessage = "Order place karne ke liye pehle Login karein."
+                                    checkoutMessage = "Please log in before placing your order."
                                 } else if (cart.isEmpty()) {
-                                    checkoutMessage = "Aapka cart khaali hai."
+                                    checkoutMessage = "Your cart is empty."
                                 } else if (checkoutName.trim().length < 2 || checkoutName.trim().length > 80) {
-                                    checkoutMessage = "Name kam az kam 2 aur zyada se zyada 80 characters ka hona chahiye."
+                                    checkoutMessage = "Please enter a name between 2 and 80 characters."
                                 } else if (checkoutPhone.filter { it.isDigit() }.length !in 7..15) {
-                                    checkoutMessage = "Valid phone number enter karein (7 se 15 digits)."
+                                    checkoutMessage = "Please enter a valid phone number (7–15 digits)."
                                 } else if (checkoutAddress.trim().length < 8 || checkoutAddress.trim().length > 300) {
-                                    checkoutMessage = "Complete address 8 se 300 characters mein enter karein."
+                                    checkoutMessage = "Please enter a complete address (8–300 characters)."
                                 } else if (cart.groupingBy { it.id }.eachCount().any { (id, quantity) ->
                                         val available = products.firstOrNull { it.id == id }?.stock ?: 0
                                         quantity > available
                                     }) {
-                                    checkoutMessage = "Cart mein kisi product ka stock kam ho gaya hai. Cart refresh karke quantity check karein."
+                                    checkoutMessage = "The stock for one or more items has changed. Please review your cart and update the quantity."
                                 } else {
                                     placingOrder = true
                                     checkoutMessage = ""
@@ -1404,7 +1404,7 @@ fun ShoppingHome(
                                         .addOnSuccessListener {
                                             placingOrder = false
                                             checkoutOrderId = java.util.UUID.randomUUID().toString()
-                                            checkoutMessage = "Order submit ho gaya. My Orders mein status dekhein."
+                                            checkoutMessage = "Your order has been placed. You can track its status in My Orders."
                                             onClearCart()
                                             onTab("Orders")
                                         }
@@ -1419,12 +1419,12 @@ fun ShoppingHome(
                                                         onClearCart()
                                                         onTab("Orders")
                                                     } else {
-                                                        checkoutMessage = error.localizedMessage ?: "Order submit nahi ho saka. Dobara try karein."
+                                                        checkoutMessage = error.localizedMessage ?: "We couldn't place your order. Please try again."
                                                     }
                                                 }
                                                 .addOnFailureListener { checkError ->
                                                     placingOrder = false
-                                                    checkoutMessage = "Order status verify nahi ho saka. My Orders check karein; foran dobara order submit na karein."
+                                                    checkoutMessage = "We couldn't verify your order status. Please check My Orders before trying again."
                                                 }
                                         }
                                 }
@@ -1435,7 +1435,7 @@ fun ShoppingHome(
                             Text(if (placingOrder) "Submitting..." else "Place Order")
                         }
                         Text(checkoutMessage, color = if (checkoutMessage.contains("ho gaya")) DeepGreen else Color.Red)
-                        Text("COD order Firebase mein save hoga. Online payment abhi available nahi.", color = Color.Gray, fontSize = 12.sp)
+                        Text("Cash on Delivery is available. Online payment is coming soon.", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
 
@@ -1452,11 +1452,11 @@ fun ShoppingHome(
                         }) { Text("Enable order notifications") }
                     }
                     if (signedInUser == null) {
-                        item { Text("Apne orders dekhne ke liye Login karein.") }
+                        item { Text("Please log in to view your orders.") }
                     } else if (orderLoadMessage.isNotBlank()) {
                         item { Text(orderLoadMessage, color = Color.Red) }
                     } else if (orderSummaries.isEmpty()) {
-                        item { Text("Abhi koi order nahi mila.") }
+                        item { Text("You don't have any orders yet.") }
                     } else {
                         items(orderSummaries) { order ->
                             var expandedReview by remember(order.id) { mutableStateOf(false) }
@@ -1482,7 +1482,7 @@ fun ShoppingHome(
                                         }
                                     }
                                     if (order.status == "Delivered") {
-                                        if (order.id in reviewedOrderIds) Text("Shukriya! Aapka review submit ho gaya.", color = FreshGreen, fontSize = 12.sp)
+                                        if (order.id in reviewedOrderIds) Text("Thank you! Your review has been submitted.", color = FreshGreen, fontSize = 12.sp)
                                         else {
                                             TextButton(onClick = { expandedReview = !expandedReview }) { Text(if (expandedReview) "Close review" else "Rate and review this order") }
                                             if (expandedReview) {
@@ -1507,7 +1507,7 @@ fun ShoppingHome(
                                                     )).addOnSuccessListener {
                                                         reviewedOrderIds = reviewedOrderIds + order.id
                                                         expandedReview = false
-                                                    }.addOnFailureListener { orderLoadMessage = "Review save nahi hua: ${it.localizedMessage ?: "Firebase error"}" }
+                                                    }.addOnFailureListener { orderLoadMessage = "Couldn't save your review: ${it.localizedMessage ?: "Please try again."}" }
                                                 }, modifier = Modifier.fillMaxWidth()) { Text("Submit review") }
                                             }
                                         }
@@ -1955,7 +1955,7 @@ fun SellerCenterScreen() {
         else {
             val appListener = db.collection("sellerApplications").document(uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) feedback = "Seller status load nahi hua."
+                    if (error != null) feedback = "Unable to load seller status. Please try again."
                     else if (snapshot != null && snapshot.exists()) {
                         status = snapshot.getString("status") ?: "Pending"
                         shopName = snapshot.getString("shopName") ?: shopName
@@ -2011,7 +2011,7 @@ fun SellerCenterScreen() {
                         val stock = productStock.toIntOrNull()
                         if (user == null) feedback = "Please login."
                         else if (productName.trim().length < 2 || price == null || !price.isFinite() || price <= 0 || stock == null || productCategory.trim().length < 2) {
-                            feedback = "Product name, valid price, category aur stock enter karein."
+                            feedback = "Please enter a product name, valid price, category, and stock quantity."
                         } else {
                             submitting = true
                             val image = productImageUrl.trim()
@@ -2026,9 +2026,9 @@ fun SellerCenterScreen() {
                             db.collection("products").add(data)
                                 .addOnSuccessListener {
                                     submitting = false; productName = ""; productPrice = ""; productImageUrl = ""
-                                    feedback = "Product successfully add ho gaya."
+                                    feedback = "Product added successfully."
                                 }
-                                .addOnFailureListener { submitting = false; feedback = "Product add nahi hua: ${it.localizedMessage}" }
+                                .addOnFailureListener { submitting = false; feedback = "Couldn't add product: ${it.localizedMessage}" }
                         }
                     }
                 ) { Text(if (submitting) "Saving..." else "Add Product") }
@@ -2065,7 +2065,7 @@ fun SellerCenterScreen() {
                     onClick = {
                         val current = user
                         if (current == null) feedback = "Seller application ke liye login zaroori hai."
-                        else if (shopName.trim().length < 2 || contactPhone.filter { it.isDigit() }.length !in 7..15 || city.trim().length < 2 || description.trim().length < 10) feedback = "Shop name, valid phone, city aur 10+ character description enter karein."
+                        else if (shopName.trim().length < 2 || contactPhone.filter { it.isDigit() }.length !in 7..15 || city.trim().length < 2 || description.trim().length < 10) feedback = "Please enter a shop name, valid phone number, city, and a description of at least 10 characters."
                         else {
                             submitting = true
                             val application = hashMapOf<String, Any>(
@@ -2075,8 +2075,8 @@ fun SellerCenterScreen() {
                                 "status" to "Pending", "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                             )
                             db.collection("sellerApplications").document(current.uid).set(application)
-                                .addOnSuccessListener { submitting = false; status = "Pending"; feedback = "Application submit ho gayi. Admin approval ka intezar karein." }
-                                .addOnFailureListener { submitting = false; feedback = "Submit nahi hua: ${it.localizedMessage}" }
+                                .addOnSuccessListener { submitting = false; status = "Pending"; feedback = "Your application has been submitted and is awaiting admin approval." }
+                                .addOnFailureListener { submitting = false; feedback = "Submission failed: ${it.localizedMessage}" }
                         }
                     }
                 ) { Text(if (submitting) "Submitting..." else "Apply to become a seller") }
@@ -2145,7 +2145,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
             val registration = db.collection("messages")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) feedback = "Messages load nahi hue. Firebase rules check karein."
+                    if (error != null) feedback = "Unable to load messages. Please check your connection and try again."
                     else if (snapshot != null) {
                         messages = snapshot.documents.map { doc ->
                             SupportMessage(
@@ -2226,7 +2226,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                 Icon(Icons.Default.Campaign, null, tint = DeepGreen, modifier = Modifier.size(46.dp))
                 Spacer(Modifier.height(10.dp))
                 Text("Promos", color = DeepGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Abhi koi promotion add nahi ki gayi.", color = NixeroMuted, fontSize = 13.sp)
+                Text("No promotions are available yet.", color = NixeroMuted, fontSize = 13.sp)
             }
             "Chats" -> {
                 if (user == null) {
@@ -2239,7 +2239,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                 } else {
                     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
                         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            if (messages.isEmpty()) item { Text("Abhi koi chat nahi. Nixero Support ko pehla message bhejein.", color = NixeroMuted, fontSize = 13.sp) }
+                            if (messages.isEmpty()) item { Text("No chats yet. Send your first message to Nixero Support.", color = NixeroMuted, fontSize = 13.sp) }
                             items(messages) { message ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
                                     Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
@@ -2266,9 +2266,9 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                                         "sender" to "customer",
                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                     )).addOnSuccessListener {
-                                        draft = ""; feedback = "Message send ho gaya."; sending = false
+                                        draft = ""; feedback = "Your message has been sent."; sending = false
                                     }.addOnFailureListener {
-                                        feedback = "Send nahi hua. Firebase messages rules check karein."; sending = false
+                                        feedback = "Message couldn't be sent. Please try again."; sending = false
                                     }
                                 }) { Icon(Icons.Default.Send, "Send", tint = DeepGreen) }
                             }
@@ -2284,7 +2284,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                             Icon(if (selectedSection == "Alerts") Icons.Default.NotificationsActive else Icons.Default.Inventory2, null, tint = DeepGreen, modifier = Modifier.size(32.dp))
                             Text(if (selectedSection == "Alerts") "Nixero Alerts" else "Your Orders", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                if (selectedSection == "Alerts") "Order status aur store updates yahan check karein."
+                                if (selectedSection == "Alerts") "View your order status and store updates here."
                                 else "Apne orders aur unki delivery progress dekhne ke liye Orders kholein.",
                                 color = NixeroMuted, fontSize = 13.sp
                             )
@@ -2309,7 +2309,7 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
         if (uid == null) onDispose { } else {
             val registration = db.collection("wishlists").document(uid).collection("items")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) status = "Wishlist ke liye Firebase rules publish karein."
+                    if (error != null) status = "Unable to load your wishlist. Please try again later."
                     else if (snapshot != null) savedIds = snapshot.documents.map { it.id }.toSet()
                 }
             onDispose { registration.remove() }
@@ -2318,10 +2318,10 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("My Wishlist", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        if (user == null) Text("Wishlist use karne ke liye login karein.")
+        if (user == null) Text("Please log in to use your wishlist.")
         else {
             val saved = products.filter { savedIds.contains(it.id) }
-            if (saved.isEmpty()) Text("Wishlist abhi khaali hai.")
+            if (saved.isEmpty()) Text("Your wishlist is empty.")
             LazyColumn {
                 items(saved) { product ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -2383,8 +2383,8 @@ fun CustomerProfileScreen() {
                     db.collection("customers").document(user!!.uid).set(
                         hashMapOf("name" to name.trim(), "email" to (user.email ?: ""), "phone" to phone.trim()),
                         com.google.firebase.firestore.SetOptions.merge()
-                    ).addOnSuccessListener { saving = false; message = "Profile save ho gaya." }
-                        .addOnFailureListener { error -> saving = false; message = "Profile save nahi hua: ${error.localizedMessage ?: "Firebase rules check karein"}" }
+                    ).addOnSuccessListener { saving = false; message = "Your profile has been saved." }
+                        .addOnFailureListener { error -> saving = false; message = "Couldn't save your profile: ${error.localizedMessage ?: "Please try again later."}" }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving..." else "Save Profile") }
             Text(message, color = FreshGreen)
@@ -2415,20 +2415,20 @@ fun CustomerAddressScreen() {
     }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Address Book", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        if (user == null) Text("Address save karne ke liye login karein.")
+        if (user == null) Text("Please log in to save a delivery address.")
         else {
             OutlinedTextField(name, { name = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
             OutlinedTextField(address, { address = it }, label = { Text("Complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
             Button(enabled = !saving, onClick = {
-                if (name.isBlank() || phone.isBlank() || address.isBlank()) message = "Tamam fields fill karein."
+                if (name.isBlank() || phone.isBlank() || address.isBlank()) message = "Please complete all fields."
                 else {
                     saving = true
                     db.collection("customers").document(user.uid).set(hashMapOf(
                         "name" to name.trim(), "email" to (user.email ?: ""),
                         "phone" to phone.trim(), "address" to address.trim()
-                    )).addOnSuccessListener { message = "Address save ho gaya."; saving = false }
-                        .addOnFailureListener { message = "Save nahi hua. Firebase rules check karein."; saving = false }
+                    )).addOnSuccessListener { message = "Your address has been saved."; saving = false }
+                        .addOnFailureListener { message = "Couldn't save your changes. Please try again."; saving = false }
                 }
             }) { Text(if (saving) "Saving..." else "Save Address") }
             Text(message, color = FreshGreen)
@@ -2448,7 +2448,7 @@ fun CustomerVouchersScreen() {
 
     DisposableEffect(Unit) {
         val registration = db.collection("offers").addSnapshotListener { snapshot, error ->
-            if (error != null) message = "Offers load nahi huay. Firebase rules check karein."
+            if (error != null) message = "Unable to load offers. Please try again later."
             else if (snapshot != null) vouchers = snapshot.documents.map { doc ->
                 val title = doc.getString("title") ?: doc.getString("name") ?: "Nixero Offer"
                 val code = doc.getString("code") ?: ""
@@ -2475,13 +2475,13 @@ fun CustomerVouchersScreen() {
             LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Text("Available vouchers", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Checkout par voucher code apply karein.", color = NixeroMuted, fontSize = 12.sp)
+                    Text("Apply your voucher code at checkout.", color = NixeroMuted, fontSize = 12.sp)
                 }
                 if (vouchers.isEmpty()) item {
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.LocalOffer, null, tint = FreshGreen, modifier = Modifier.size(38.dp))
-                            Text(if (message.isBlank()) "Filhaal koi active voucher nahi." else message, color = NixeroMuted)
+                            Text(if (message.isBlank()) "There are no active vouchers right now." else message, color = NixeroMuted)
                         }
                     }
                 }
@@ -2516,7 +2516,7 @@ fun CustomerVouchersScreen() {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Icon(Icons.Default.CardGiftcard, null, tint = NixeroLime, modifier = Modifier.size(46.dp))
                             Text("INVITE FRIENDS & WIN", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Apna invite code share karein aur eligible referral par 50% bonus coins offer hasil karein.", color = Color(0xFFE8DDF8), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text("Share your invite code to receive the 50% bonus coin offer on eligible referrals.", color = Color(0xFFE8DDF8), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             Text("50% BONUS COINS", color = DeepGreen, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.background(NixeroLime, RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
                         }
                     }
@@ -2526,7 +2526,7 @@ fun CustomerVouchersScreen() {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Your invite code", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                             Text(inviteCode, color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                            Text("Is code ko apne dost ke saath share karein.", color = NixeroMuted, fontSize = 12.sp)
+                            Text("Share this code with a friend.", color = NixeroMuted, fontSize = 12.sp)
                             Button(enabled = user != null, onClick = {
                                 val shareText = "Nixero par mere invite code $inviteCode ke saath join karein! Nixero app mein code use karein."
                                 val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -2539,7 +2539,7 @@ fun CustomerVouchersScreen() {
                                 Spacer(Modifier.width(8.dp))
                                 Text("Invite Friends")
                             }
-                            if (user == null) Text("Invite code banane ke liye pehle login karein.", color = Color(0xFFB45309), fontSize = 12.sp)
+                            if (user == null) Text("Please log in to get your invite code.", color = Color(0xFFB45309), fontSize = 12.sp)
                         }
                     }
                 }
@@ -2548,7 +2548,7 @@ fun CustomerVouchersScreen() {
                         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("Coins & reward status", color = DeepGreen, fontWeight = FontWeight.Bold)
                             Text("50% bonus coins offer preview", color = Color(0xFF8B35F0), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text("Coin balance aur referral rewards abhi activate nahi huay. Reward credit karne se pehle secure Firebase referral verification aur reward rules setup karne honge.", color = NixeroMuted, fontSize = 12.sp)
+                            Text("Coin balances and referral rewards are not active yet. Secure referral verification and reward rules must be configured before rewards can be credited.", color = NixeroMuted, fontSize = 12.sp)
                         }
                     }
                 }
@@ -2582,7 +2582,7 @@ fun CustomerSettingsScreen(onLogout: () -> Unit) {
                 if (user != null) db.collection("customerSettings").document(user.uid)
                     .set(hashMapOf("notifications" to checked, "language" to language))
                     .addOnSuccessListener { feedback = "Settings saved." }
-                    .addOnFailureListener { feedback = "Settings save nahi huin. Firebase rules publish karein." }
+                    .addOnFailureListener { feedback = "Couldn't save settings. Please try again later." }
             })
         }
         Text("Language: $language")
@@ -2617,7 +2617,7 @@ fun CustomerRecentlyViewedScreen(
         } else {
             val registration = db.collection("customerSettings").document(uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) feedback = "Recently Viewed load nahi hua."
+                    if (error != null) feedback = "Unable to load recently viewed products. Please try again."
                     else if (snapshot != null) {
                         viewedIds = (snapshot.get("recentlyViewed") as? List<*>)
                             ?.mapNotNull { (it as? Map<*, *>)?.get("id") as? String }
@@ -2635,9 +2635,9 @@ fun CustomerRecentlyViewedScreen(
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Recently Viewed", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
         if (user == null) {
-            Text("Recently Viewed dekhne ke liye login karein.")
+            Text("Please log in to view recently viewed products.")
         } else if (viewedProducts.isEmpty()) {
-            Text(if (feedback.isBlank()) "Abhi koi viewed product nahi." else feedback)
+            Text(if (feedback.isBlank()) "You haven't viewed any products yet." else feedback)
         } else {
             LazyColumn {
                 items(viewedProducts) { product ->
@@ -2679,7 +2679,7 @@ fun OwnerDashboard(
         if (uri != null) {
             try {
                 val rows = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readLines() }
-                    ?: throw IllegalStateException("CSV file read nahi ho saki.")
+                    ?: throw IllegalStateException("Unable to read the CSV file.")
                 var added = 0
                 var skipped = 0
                 rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
@@ -2696,7 +2696,7 @@ fun OwnerDashboard(
                         added++
                     } else skipped++
                 }
-                feedback = "CSV import request: $added products. Skipped: $skipped. Firebase results operation message mein check karein."
+                feedback = "CSV import processed: $added products added and $skipped skipped. Check the operation message for details."
             } catch (error: Exception) {
                 feedback = "CSV import failed: ${error.localizedMessage ?: "File read error"}"
             }
@@ -2763,7 +2763,7 @@ fun OwnerDashboard(
                         OutlinedButton(onClick = { section = "Sellers" }, modifier = Modifier.fillMaxWidth()) { Text("Review Seller Applications ($pendingSellers)") }
                         Text("Recent Orders", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-                    if (orders.isEmpty()) item { Text("Abhi koi customer order nahi hai.", color = Color.Gray) }
+                    if (orders.isEmpty()) item { Text("There are no customer orders yet.", color = Color.Gray) }
                     items(orders.take(5)) { order ->
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.padding(12.dp)) {
@@ -2797,7 +2797,7 @@ fun OwnerDashboard(
                 }
                 "Sellers" -> {
                     item { Text("Seller Applications (" + sellers.size + ")", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-                    if (sellers.isEmpty()) item { Text("Abhi koi seller application nahi aayi.", color = Color.Gray) }
+                    if (sellers.isEmpty()) item { Text("There are no seller applications yet.", color = Color.Gray) }
                     items(sellers) { app ->
                         val shop = app.getString("shopName") ?: "New shop"
                         val email = app.getString("email") ?: "No email"
@@ -2847,8 +2847,8 @@ fun OwnerDashboard(
                                     val qty = stock.toIntOrNull()
                                     when {
                                         name.trim().length !in 2..100 -> feedback = "Product name 2 se 100 characters ka hona chahiye."
-                                        amount == null || !amount.isFinite() || amount <= 0 -> feedback = "Valid positive price enter karein."
-                                        qty == null || qty !in 0..10000000 -> feedback = "Valid stock quantity enter karein."
+                                        amount == null || !amount.isFinite() || amount <= 0 -> feedback = "Please enter a valid price greater than zero."
+                                        qty == null || qty !in 0..10000000 -> feedback = "Please enter a valid stock quantity."
                                         else -> { feedback = ""; onAdd(name.trim(), amount, category, qty, isDarazProduct); name = ""; price = ""; stock = "10"; isDarazProduct = false }
                                     }
                                 }, modifier = Modifier.fillMaxWidth()) { Text("Add Product") }
@@ -2863,7 +2863,7 @@ fun OwnerDashboard(
                         Text("Daraz API ke baghair CSV se products bulk add karein. Header row optional hai.", color = Color.Gray, fontSize = 11.sp)
                         Text("Your Products (" + products.size + ")", color = DeepGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-                    if (products.isEmpty()) item { Text("Abhi koi product add nahi hua.", color = Color.Gray) }
+                    if (products.isEmpty()) item { Text("No products have been added yet.", color = Color.Gray) }
                     items(products) { product ->
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2874,7 +2874,7 @@ fun OwnerDashboard(
                                     OutlinedTextField(value = stockDrafts[product.id] ?: product.stock.toString(), onValueChange = { v -> stockDrafts = stockDrafts + (product.id to v.filter(Char::isDigit).take(8)) }, label = { Text("Update stock") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(), singleLine = true)
                                     TextButton(onClick = {
                                         val qty = (stockDrafts[product.id] ?: product.stock.toString()).toIntOrNull()
-                                        if (qty == null || qty !in 0..10000000) feedback = "Valid stock quantity enter karein."
+                                        if (qty == null || qty !in 0..10000000) feedback = "Please enter a valid stock quantity."
                                         else { onUpdateStock(product, qty); stockDrafts = stockDrafts - product.id }
                                     }) { Text("Save stock") }
                                 }
@@ -2885,7 +2885,7 @@ fun OwnerDashboard(
                 }
                 "Support" -> {
                     item { Text("Customer Support (" + messages.size + ")", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-                    if (messages.isEmpty()) item { Text("Abhi koi support message nahi.", color = Color.Gray) }
+                    if (messages.isEmpty()) item { Text("There are no support messages yet.", color = Color.Gray) }
                     items(messages) { msg ->
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.padding(12.dp)) {
