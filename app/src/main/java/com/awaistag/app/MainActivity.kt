@@ -2038,11 +2038,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
         }
     }
 
-    val promos = listOf(
-        Triple("Nixero Mega Deals! ✨", "Selected products par zabardast offers dekhein.", "https://images.unsplash.com/photo-1607082349566-187342175e2f?w=1200"),
-        Triple("Beauty & Care Picks 💜", "Daily care aur beauty collection explore karein.", "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=1200"),
-        Triple("Ghar Naya, Budget Set! 🏡", "Home aur living essentials Nixero par dekhein.", "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200")
-    )
+    // Promo section is intentionally empty until the owner adds real promotions.
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF6F4F8))) {
         Row(
@@ -2065,7 +2061,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                 Triple("Chats", Icons.Default.Chat, messages.count { it.sender == "support" }.coerceAtMost(99)),
                 Triple("Orders", Icons.Default.Inventory2, 0),
                 Triple("Alerts", Icons.Default.NotificationsActive, 0),
-                Triple("Promos", Icons.Default.Campaign, promos.size)
+                Triple("Promos", Icons.Default.Campaign, 0)
             ).forEach { (label, icon, count) ->
                 Column(
                     Modifier.weight(1f).clickable {
@@ -2097,42 +2093,15 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
             }
         }
         when (selectedSection) {
-            "Promos" -> LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            "Promos" -> Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                item { Text("Latest updates", color = NixeroMuted, fontSize = 13.sp) }
-                items(promos) { promo ->
-                    Card(
-                        Modifier.fillMaxWidth().clickable { onTab("Categories") },
-                        shape = RoundedCornerShape(13.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(Modifier.padding(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(42.dp).background(Color(0xFFE83D78), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Campaign, null, tint = Color.White, modifier = Modifier.size(23.dp))
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(promo.first, color = Color(0xFF28232D), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text("Nixero • Latest update", color = Color.Gray, fontSize = 11.sp)
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            AsyncImage(
-                                model = promo.third,
-                                contentDescription = promo.first,
-                                modifier = Modifier.fillMaxWidth().height(145.dp).background(LightGreen, RoundedCornerShape(9.dp))
-                            )
-                            Spacer(Modifier.height(7.dp))
-                            Text(promo.second, color = Color(0xFF77717C), fontSize = 12.sp)
-                            Text("Explore now  ›", color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+                Icon(Icons.Default.Campaign, null, tint = DeepGreen, modifier = Modifier.size(46.dp))
+                Spacer(Modifier.height(10.dp))
+                Text("Promos", color = DeepGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Abhi koi promotion add nahi ki gayi.", color = NixeroMuted, fontSize = 13.sp)
             }
             "Chats" -> {
                 if (user == null) {
