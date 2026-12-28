@@ -66,8 +66,10 @@ data class ShopProduct(
 
 private data class DarazExternalListing(
     val name: String,
-    val price: Int,
-    val category: String
+    val price: Int?,
+    val category: String,
+    val source: String = "Daraz",
+    val sourceUrl: String = "https://www.daraz.pk/"
 )
 
 
@@ -1817,7 +1819,17 @@ fun NixeroMallScreen(
         DarazExternalListing("Microwave Oven Dust Cover", 349, "Home & Decor"),
         DarazExternalListing("Laptop Multi-Pocket Backpack", 399, "Fashion Studio"),
         DarazExternalListing("Men's Slim Bifold Wallet", 259, "Fashion Studio"),
-        DarazExternalListing("Unisex Winter Wool Beanie", 379, "Fashion Studio")
+        DarazExternalListing("Unisex Winter Wool Beanie", 379, "Fashion Studio"),
+        // Additional discovery picks based on the main categories of Pakistani shopping platforms.
+        // Prices are intentionally not guessed; shoppers must verify the current seller price.
+        DarazExternalListing("Android Smartphone", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
+        DarazExternalListing("Wireless Smart Watch", null, "Tech & Gadgets", "Telemart", "https://www.telemart.pk/"),
+        DarazExternalListing("Laptop Wireless Mouse", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
+        DarazExternalListing("Kitchen Storage Containers", null, "Home & Decor", "Daraz", "https://www.daraz.pk/"),
+        DarazExternalListing("Bed Sheet Set", null, "Home & Decor", "Daraz", "https://www.daraz.pk/"),
+        DarazExternalListing("Women's Everyday Handbag", null, "Fashion Studio", "Daraz", "https://www.daraz.pk/"),
+        DarazExternalListing("Skincare Face Cleanser", null, "Beauty & Care", "Bagallery", "https://www.bagallery.com/"),
+        DarazExternalListing("Daily Grocery Essentials", null, "Daily Essentials", "Naheed", "https://www.naheed.pk/")
     ).filterNot { external ->
         products.any { it.name.trim().equals(external.name.trim(), ignoreCase = true) }
     }
@@ -1930,8 +1942,8 @@ fun NixeroMallScreen(
 
         item {
             Text("Explore Daraz Listings", color = Color(0xFF21172B), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Public listing price snapshots • Stock not verified", color = NixeroMuted, fontSize = 11.sp)
-            Text("Yeh external listings hain. Price aur availability Daraz par change ho sakti hai; Nixero cart mein add nahi hotay.", color = NixeroMuted, fontSize = 11.sp)
+            Text("Marketplace product discovery • Prices and stock not verified", color = NixeroMuted, fontSize = 11.sp)
+            Text("Yeh external discovery cards hain, Nixero inventory nahi. Current price aur stock source platform par check karein; verified price ke baghair 2% add nahi kiya.", color = NixeroMuted, fontSize = 11.sp)
         }
         items(darazListings.chunked(2)) { rowListings ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1950,15 +1962,23 @@ fun NixeroMallScreen(
                             }
                             Text(listing.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
                             Text(listing.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
-                            val betterPrice = listing.price * 1.02
-                            Text("Original: Rs. ${listing.price}", color = NixeroMuted, fontSize = 12.sp)
-                            Text("Behtar: Rs. ${"%.2f".format(betterPrice)}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("2% commission included", color = FreshGreen, fontSize = 10.sp)
-                            Text("Stock: check on Daraz", color = NixeroMuted, fontSize = 10.sp)
+                            Text("Source: ${listing.source}", color = NixeroMuted, fontSize = 10.sp)
+                            if (listing.price != null) {
+                                val betterPrice = listing.price * 1.02
+                                Text("Original: Rs. ${listing.price}", color = NixeroMuted, fontSize = 12.sp)
+                                Text("Behtar: Rs. ${"%.2f".format(betterPrice)}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("2% commission included", color = FreshGreen, fontSize = 10.sp)
+                            } else {
+                                Text("Original: platform par check karein", color = NixeroMuted, fontSize = 11.sp)
+                                Text("Behtar: verified price ke baad", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Text("Availability: platform par check karein", color = NixeroMuted, fontSize = 10.sp)
                             OutlinedButton(
                                 onClick = {
                                     val query = java.net.URLEncoder.encode(listing.name, "UTF-8")
-                                    val url = "https://www.daraz.pk/catalog/?q=$query"
+                                    val url = if (listing.source == "Daraz" && listing.price != null) {
+                                        "https://www.daraz.pk/catalog/?q=$query"
+                                    } else listing.sourceUrl
                                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
                                 },
                                 modifier = Modifier.fillMaxWidth(),
