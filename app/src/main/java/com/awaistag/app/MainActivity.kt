@@ -851,6 +851,9 @@ fun ShoppingHome(
     )
 
     val displayProducts = products
+    val sampleCategories = listOf("Tech & Gadgets", "Fashion Studio", "Home & Decor", "Beauty & Care", "Daily Essentials", "Sports & Fitness", "Toys & Games", "Books & Stationery", "Auto Accessories", "Kids & Baby")
+    val sampleNames = listOf("Wireless Earbuds", "Smart Watch", "Phone Stand", "USB-C Cable", "Power Bank", "Everyday Backpack", "Casual T-Shirt", "Storage Organizer", "Desk Lamp", "Water Bottle", "Face Cleanser", "Hair Brush", "Yoga Mat", "Notebook Set", "Toy Building Blocks", "Car Phone Holder", "Lunch Box", "Running Cap", "LED Night Light", "Travel Pouch", "Bluetooth Speaker", "Kitchen Container", "Sunglasses", "Sports Bottle", "Pencil Case")
+    val homeSamples = remember { (1..250).map { index -> ShopProduct("demo-home-$index", sampleNames[(index - 1) % sampleNames.size] + " • Sample $index", 0.0, sampleCategories[(index - 1) % sampleCategories.size], 0, "") } }
 
     var selectedCountry by remember { mutableStateOf(initialCountry) }
     var countryMenuExpanded by remember { mutableStateOf(false) }
@@ -949,13 +952,9 @@ fun ShoppingHome(
                         onClick = { onTab(if (name == "DM") "Mall" else name) },
                         icon = {
                             if (name == "DM") {
-                                Surface(
-                                    modifier = Modifier.size(34.dp),
-                                    shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 15.dp, bottomEnd = 15.dp),
-                                    color = Color(0xFF7136C8)
-                                ) {
+                                Surface(modifier = Modifier.size(42.dp), shape = RoundedCornerShape(13.dp), color = Color(0xFF7136C8)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text("N", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+                                        Text("N", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
                                     }
                                 }
                             } else {
@@ -1133,6 +1132,33 @@ fun ShoppingHome(
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
+                                Text("POPULAR BRANDS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                                Text("Brand inspiration • Nixero is not affiliated with these brands", color = NixeroMuted, fontSize = 10.sp)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    listOf("SAMSUNG", "APPLE", "NIKE", "ADIDAS", "SONY", "PUMA", "HP", "LENOVO").forEachIndexed { index, brand ->
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).padding(vertical = 7.dp)) {
+                                            Box(Modifier.size(54.dp).background(listOf(Color(0xFFE8EAF6), Color(0xFFF1F1F1), Color(0xFFE8F5E9), Color(0xFFFFF3E0))[index % 4], RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                                                Text(brand.take(1), color = DeepGreen, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                                            }
+                                            Text(brand, color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                Divider(color = LightGreen)
+                                Text("250 SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("Preview only • Har item NOT AVAILABLE hai", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                homeSamples.forEach { sample ->
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Color(0xFFF8F5FF), RoundedCornerShape(10.dp)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(42.dp).background(Color.White, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(24.dp))
+                                        }
+                                        Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                                            Text(sample.name, color = DeepGreen, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1)
+                                            Text(sample.category, color = NixeroMuted, fontSize = 9.sp)
+                                        }
+                                        Text("NOT AVAILABLE", color = Color(0xFFB3261E), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
                                 Text("SHOP ALL PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                                 Text("Home se cart mein add karein ya direct order shuru karein", color = NixeroMuted, fontSize = 10.sp)
                             }
@@ -1450,8 +1476,16 @@ fun ShoppingHome(
                     item {
                         Column(Modifier.fillMaxWidth()) {
                             Text("My Cart", fontSize = 23.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-                            Text("${cart.size} items • Review your order", color = NixeroMuted, fontSize = 12.sp)
+                            Text("${cart.size} items • Daraz-style order summary", color = NixeroMuted, fontSize = 12.sp)
                             Text("Country: " + selectedCountry + " • Currency: " + (countryCurrency[selectedCountry] ?: "PKR"), color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Card(Modifier.fillMaxWidth().padding(top = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Items subtotal", color = NixeroMuted); Text("Rs. ${"%.0f".format(cart.sumOf { it.price })}", color = DeepGreen, fontWeight = FontWeight.Bold) }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Delivery fee", color = NixeroMuted); Text("Confirmed at dispatch", color = NixeroMuted, fontSize = 11.sp) }
+                                    Divider(color = LightGreen)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Total", color = DeepGreen, fontWeight = FontWeight.ExtraBold); Text("Rs. ${"%.0f".format(cart.sumOf { it.price })}", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp) }
+                                }
+                            }
                             if (selectedCountry != "Pakistan") Text("International order requests are accepted. Delivery and COD availability must be confirmed manually before dispatch. Product prices remain in PKR; currency conversion is not enabled.", color = Color(0xFF9A5A00), fontSize = 12.sp)
                         }
                     }
@@ -1513,7 +1547,6 @@ fun ShoppingHome(
                                 }
                             }
                         }
-                        Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text("Payment method", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Card(
                             modifier = Modifier.fillMaxWidth(),
