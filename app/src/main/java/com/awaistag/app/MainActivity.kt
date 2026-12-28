@@ -997,6 +997,61 @@ fun ShoppingHome(
                         TextButton(onClick = { onTab("Vouchers") }) { Text("View offers", color = Color(0xFFE65B25)) }
                     }
                 }
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column {
+                                Text("SHOP ALL PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("Home se cart mein add karein ya direct order shuru karein", color = NixeroMuted, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = { onTab("Shop") }) { Text("See all", color = DeepGreen) }
+                        }
+                        if (displayProducts.isEmpty()) {
+                            Text("Products jald add honge. Owner Dashboard se verified product details aur stock add karein.", color = NixeroMuted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                displayProducts.filter { it.stock > 0 }.forEach { product ->
+                                    Card(
+                                        Modifier.width(158.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
+                                    ) {
+                                        Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Box(Modifier.fillMaxWidth().height(112.dp).background(Color.White, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                                if (product.imageUrl.isNotBlank()) {
+                                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
+                                                } else {
+                                                    Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(42.dp))
+                                                }
+                                            }
+                                            Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2)
+                                            Text("Rs. \u0024{"%.0f".format(product.price)}", color = Color(0xFFE65B25), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                            Text("Stock: \u0024{product.stock}", color = FreshGreen, fontSize = 10.sp)
+                                            Button(
+                                                onClick = { onAddCart(product) },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
+                                            ) { Text("Add to Cart", fontSize = 10.sp) }
+                                            OutlinedButton(
+                                                onClick = { onAddCart(product); onTab("Cart") },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
+                                            ) { Text("Order Now", fontSize = 10.sp) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text("Daraz se sourcing owner order milne ke baad karega. Sirf verified Nixero catalog products orderable hain.", color = NixeroMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
             }
 
             when (page) {
