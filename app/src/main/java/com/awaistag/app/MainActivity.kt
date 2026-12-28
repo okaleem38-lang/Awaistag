@@ -49,9 +49,9 @@ private const val OWNER_UID = "Jfp0Q5VOdKRPXBMmLNE1OZNpVP03"
 private val DeepGreen = Color(0xFF5B16C9)
 private val FreshGreen = Color(0xFF8B35F0)
 private val LightGreen = Color(0xFFF1E9FF)
-private val NexoraIvory = Color(0xFFF8F5FF)
-private val NexoraLime = Color(0xFFE4C7FF)
-private val NexoraMuted = Color(0xFF766A86)
+private val NixeroIvory = Color(0xFFF8F5FF)
+private val NixeroLime = Color(0xFFE4C7FF)
+private val NixeroMuted = Color(0xFF766A86)
 
 data class ShopCategory(val name: String, val icon: ImageVector)
 
@@ -85,7 +85,7 @@ data class SupportMessage(
     val createdAt: String
 )
 
-private fun parseNexoraCsvLine(line: String): List<String> {
+private fun parseNixeroCsvLine(line: String): List<String> {
     val values = mutableListOf<String>()
     val cell = StringBuilder()
     var quoted = false
@@ -128,12 +128,12 @@ class MainActivity : ComponentActivity() {
             val channel = NotificationChannel("nexora_orders", "Order updates", NotificationManager.IMPORTANCE_DEFAULT)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
-        setContent { NexoraApp() }
+        setContent { NixeroApp() }
     }
 }
 
 @Composable
-fun NexoraApp() {
+fun NixeroApp() {
     val auth = remember { FirebaseAuth.getInstance() }
     val db = remember { FirebaseFirestore.getInstance() }
 
@@ -416,26 +416,26 @@ fun WelcomeScreen(
     onLogin: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    Box(Modifier.fillMaxSize().background(NexoraIvory).padding(22.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(NixeroIvory).padding(22.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).background(NexoraLime, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).background(NixeroLime, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(27.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("NIXERO", color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("SHOP SMART • LIVE BETTER", color = NexoraMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("SHOP SMART • LIVE BETTER", color = NixeroMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             }
             Spacer(Modifier.height(18.dp))
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("WELCOME TO NIXERO", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                    Text("WELCOME TO NIXERO", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
                     Text("Discover more.\nShop better.", color = Color.White, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Your style. Your picks. Your marketplace.", color = Color(0xFFF1E9FF), fontSize = 14.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AutoAwesome, null, tint = NexoraLime)
+                        Icon(Icons.Default.AutoAwesome, null, tint = NixeroLime)
                         Spacer(Modifier.width(8.dp))
                         Text("Everything you love, in one place", color = Color.White, fontSize = 11.sp)
                     }
@@ -448,7 +448,7 @@ fun WelcomeScreen(
             OutlinedButton(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepGreen)) {
                 Text("Login", fontWeight = FontWeight.SemiBold)
             }
-            TextButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) { Text("Owner admin", color = NexoraMuted, fontSize = 12.sp) }
+            TextButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) { Text("Owner admin", color = NixeroMuted, fontSize = 12.sp) }
         }
     }
 }
@@ -504,7 +504,7 @@ fun AccountScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(NexoraIvory).padding(24.dp),
+        Modifier.fillMaxSize().background(NixeroIvory).padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -647,7 +647,7 @@ fun AccountScreen(
                             .addOnCompleteListener { reset ->
                                 loading = false
                                 message = if (reset.isSuccessful) {
-                                    "Isi Nexora Firebase project se password reset email bhej di gayi hai. Latest email ka link use karein."
+                                    "Isi Nixero Firebase project se password reset email bhej di gayi hai. Latest email ka link use karein."
                                 } else {
                                     val authError = reset.exception as? com.google.firebase.auth.FirebaseAuthException
                                     if (authError != null) {
@@ -818,7 +818,7 @@ fun ShoppingHome(
     }
 
     Scaffold(
-        containerColor = NexoraIvory,
+        containerColor = NixeroIvory,
         bottomBar = {
             NavigationBar(containerColor = Color.White, contentColor = DeepGreen) {
                 listOf(
@@ -849,7 +849,7 @@ fun ShoppingHome(
                 Surface(
                     modifier = Modifier.size(38.dp).clickable { onTab("Home") },
                     shape = RoundedCornerShape(12.dp),
-                    color = NexoraLime
+                    color = NixeroLime
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("N", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Black)
@@ -860,7 +860,7 @@ fun ShoppingHome(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("NIXERO", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                    Text("EVERYDAY MARKET", color = Color(0xFFD8EBDD), fontSize = 8.sp, letterSpacing = 1.sp)
+                    Text("EVERYDAY MARKET", color = Color(0xFFE3D4FF), fontSize = 8.sp, letterSpacing = 1.sp)
                 }
                 IconButton(onClick = { onTab("Wishlist") }) {
                     Icon(Icons.Default.FavoriteBorder, "Wishlist", tint = Color.White)
@@ -925,13 +925,13 @@ fun ShoppingHome(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NEXORA PICKS", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("NIXERO PICKS", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
                             Text("Everyday finds.\nFresh deals.", color = Color.White, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Explore the latest products in store", color = Color(0xFFD8EBDD), fontSize = 11.sp)
+                            Text("Explore the latest products in store", color = Color(0xFFE3D4FF), fontSize = 11.sp)
                         }
                         Button(
                             onClick = { onTab("Categories") },
-                            colors = ButtonDefaults.buttonColors(containerColor = NexoraLime, contentColor = DeepGreen),
+                            colors = ButtonDefaults.buttonColors(containerColor = NixeroLime, contentColor = DeepGreen),
                             shape = RoundedCornerShape(14.dp)
                         ) { Text("Shop now") }
                     }
@@ -948,7 +948,7 @@ fun ShoppingHome(
                     ) {
                         Column {
                             Text("COLLECT & SAVE", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text("Discover active offers and vouchers", color = NexoraMuted, fontSize = 11.sp)
+                            Text("Discover active offers and vouchers", color = NixeroMuted, fontSize = 11.sp)
                         }
                         TextButton(onClick = { onTab("Vouchers") }) { Text("View offers", color = Color(0xFFE65B25)) }
                     }
@@ -976,7 +976,7 @@ fun ShoppingHome(
                                         Spacer(Modifier.width(5.dp))
                                         Text("Back to shop")
                                     }
-                                    Text("NEXORA PRODUCT", color = FreshGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                    Text("NIXERO PRODUCT", color = FreshGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                                 }
                                 Card(
                                     Modifier.fillMaxWidth(),
@@ -1000,7 +1000,7 @@ fun ShoppingHome(
                                 }
                             }
                             item {
-                                Text(product.category.ifBlank { "Nexora collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(product.category.ifBlank { "Nixero collection" }.uppercase(), color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Text(product.name, color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                                 Text("Rs. ${product.price}", color = Color(0xFFE65B25), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                                 Row(
@@ -1018,8 +1018,8 @@ fun ShoppingHome(
                                 }
                                 Divider(color = Color(0xFFE7ECE8))
                                 Text("Product information", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("Category: ${product.category.ifBlank { "General" }}", color = NexoraMuted, fontSize = 13.sp)
-                                Text("Stock availability is updated from the Nexora seller listing. Order payment is currently Cash on Delivery.", color = NexoraMuted, fontSize = 12.sp)
+                                Text("Category: ${product.category.ifBlank { "General" }}", color = NixeroMuted, fontSize = 13.sp)
+                                Text("Stock availability is updated from the Nixero seller listing. Order payment is currently Cash on Delivery.", color = NixeroMuted, fontSize = 12.sp)
                             }
                             item {
                                 Button(onClick = { onAddCart(product) }, enabled = product.stock > 0, modifier = Modifier.fillMaxWidth()) {
@@ -1066,10 +1066,10 @@ fun ShoppingHome(
                                     Text(
                                         FirebaseAuth.getInstance().currentUser?.displayName
                                             ?: FirebaseAuth.getInstance().currentUser?.email?.substringBefore("@")
-                                            ?: "Nexora Customer",
+                                            ?: "Nixero Customer",
                                         fontSize = 20.sp, color = Color(0xFF171717), fontWeight = FontWeight.Bold
                                     )
-                                    Text(FirebaseAuth.getInstance().currentUser?.email ?: "Welcome to Nexora", color = Color.Gray, fontSize = 12.sp)
+                                    Text(FirebaseAuth.getInstance().currentUser?.email ?: "Welcome to Nixero", color = Color.Gray, fontSize = 12.sp)
                                 }
                             }
                             IconButton(onClick = { onTab("Settings") }) {
@@ -1082,9 +1082,9 @@ fun ShoppingHome(
                             Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 13.dp),
                             horizontalArrangement = Arrangement.spacedBy(17.dp)
                         ) {
-                            MarketplaceAccountShortcut("Nexora Deals", Icons.Default.LocalOffer) { onTab("Vouchers") }
+                            MarketplaceAccountShortcut("Nixero Deals", Icons.Default.LocalOffer) { onTab("Vouchers") }
                             MarketplaceAccountShortcut("Daily Picks", Icons.Default.CardGiftcard) { onTab("Shop") }
-                            MarketplaceAccountShortcut("Nexora Shop", Icons.Default.Storefront) { onTab("Categories") }
+                            MarketplaceAccountShortcut("Nixero Shop", Icons.Default.Storefront) { onTab("Categories") }
                             MarketplaceAccountShortcut("Pay Utilities", Icons.Default.Receipt) { onTab("Payment Methods") }
                         }
                     }
@@ -1134,11 +1134,11 @@ fun ShoppingHome(
                     item {
                         Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(17.dp)) {
                             Column(Modifier.padding(15.dp)) {
-                                Text("Nexora Wallet  ◉", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("Nixero Wallet  ◉", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(12.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(11.dp)).padding(12.dp)) {
-                                        Text("Nexora Wallet", color = Color.Gray, fontSize = 12.sp)
+                                        Text("Nixero Wallet", color = Color.Gray, fontSize = 12.sp)
                                         Text("Not available yet", color = Color.DarkGray, fontWeight = FontWeight.SemiBold)
                                     }
                                     Column(Modifier.weight(1f).background(Color(0xFFF6F6F6), RoundedCornerShape(11.dp)).padding(12.dp)) {
@@ -1155,7 +1155,7 @@ fun ShoppingHome(
                             Column(Modifier.padding(vertical = 7.dp)) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     MarketplaceAccountShortcut("My Messages", Icons.Default.Email) { onTab("Messages") }
-                                    MarketplaceAccountShortcut("Nexora Picks", Icons.Default.Star) { onTab("Shop") }
+                                    MarketplaceAccountShortcut("Nixero Picks", Icons.Default.Star) { onTab("Shop") }
                                     MarketplaceAccountShortcut("Pickup Points", Icons.Default.Place) { onTab("Address Book") }
                                     MarketplaceAccountShortcut("Seller Center", Icons.Default.Storefront) { onTab("Seller Center") }
                                 }
@@ -1246,7 +1246,7 @@ fun ShoppingHome(
                                     )
                                     Column(Modifier.weight(1f)) {
                                         Text("Cash on Delivery", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-                                        Text("Pay when your order is delivered.", color = NexoraMuted, fontSize = 12.sp)
+                                        Text("Pay when your order is delivered.", color = NixeroMuted, fontSize = 12.sp)
                                     }
                                     Text("Available", color = FreshGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -1257,10 +1257,10 @@ fun ShoppingHome(
                                 ) {
                                     RadioButton(selected = false, onClick = null, enabled = false)
                                     Column(Modifier.weight(1f)) {
-                                        Text("Online Payment", color = NexoraMuted, fontWeight = FontWeight.SemiBold)
+                                        Text("Online Payment", color = NixeroMuted, fontWeight = FontWeight.SemiBold)
                                         Text("Coming Soon — online payments will be added soon.", color = Color(0xFFE07827), fontSize = 12.sp)
                                     }
-                                    Text("Soon", color = NexoraMuted, fontSize = 11.sp)
+                                    Text("Soon", color = NixeroMuted, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -1369,21 +1369,21 @@ fun ShoppingHome(
                             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("Order #${order.id.takeLast(6)} • Rs. ${order.total}", color = DeepGreen, fontWeight = FontWeight.Bold)
-                                    if (order.items.isNotBlank()) Text(order.items, color = NexoraMuted, fontSize = 12.sp)
+                                    if (order.items.isNotBlank()) Text(order.items, color = NixeroMuted, fontSize = 12.sp)
                                     Text(order.status, color = FreshGreen, fontWeight = FontWeight.SemiBold)
                                     if (order.status == "Out for Delivery") {
                                         Text("Aapka order delivery ke liye nikal chuka hai aur jald aap tak pohanch jayega. Barah-e-karam delivery receive karne ke liye available rahen.", color = DeepGreen, fontSize = 12.sp)
                                     } else if (order.status == "Shipped") {
                                         Text("Aapka order dispatch ho chuka hai. Delivery ke liye jald aap tak pohanch jayega.", color = DeepGreen, fontSize = 12.sp)
                                     }
-                                    Text(order.created, color = NexoraMuted, fontSize = 11.sp)
+                                    Text(order.created, color = NixeroMuted, fontSize = 11.sp)
                                     val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered")
                                     val currentStage = stages.indexOf(order.status).coerceAtLeast(0)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         stages.forEachIndexed { index, stage ->
                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Box(Modifier.fillMaxWidth().height(5.dp).background(if (index <= currentStage) FreshGreen else Color(0xFFE2E8E3), RoundedCornerShape(5.dp)))
-                                                Text(stage, fontSize = 8.sp, color = if (index <= currentStage) DeepGreen else NexoraMuted, maxLines = 1)
+                                                Text(stage, fontSize = 8.sp, color = if (index <= currentStage) DeepGreen else NixeroMuted, maxLines = 1)
                                             }
                                         }
                                     }
@@ -1470,12 +1470,12 @@ fun ShoppingHome(
                                     Modifier.fillMaxWidth().padding(20.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("THE NEXORA EDIT", color = NexoraLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text("THE NIXERO EDIT", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                                     Text("Good finds.\nGreat everyday.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp)
                                     Text("Discover useful things, chosen for everyday living.", color = Color(0xFFE1F3E6), fontSize = 13.sp)
                                     Button(
                                         onClick = { onTab("Categories") },
-                                        colors = ButtonDefaults.buttonColors(containerColor = NexoraLime, contentColor = DeepGreen)
+                                        colors = ButtonDefaults.buttonColors(containerColor = NixeroLime, contentColor = DeepGreen)
                                     ) {
                                         Text("Explore collection")
                                         Spacer(Modifier.width(6.dp))
@@ -1591,7 +1591,7 @@ fun ShoppingHome(
                                     }
                                 }
                             }
-                            Text("Sort: " + sortMode, color = NexoraMuted, fontSize = 11.sp)
+                            Text("Sort: " + sortMode, color = NixeroMuted, fontSize = 11.sp)
                         }
 
                         if (filtered.isEmpty()) {
@@ -1649,7 +1649,7 @@ fun ShoppingHome(
                                                     }
                                                 }
                                                 Text(
-                                                    product.category.ifBlank { "Nexora collection" }.uppercase(),
+                                                    product.category.ifBlank { "Nixero collection" }.uppercase(),
                                                     color = FreshGreen,
                                                     fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
@@ -1742,7 +1742,7 @@ fun SellerCenterScreen() {
                 var added = 0
                 var skipped = 0
                 rows.filter { it.isNotBlank() }.forEachIndexed { index, line ->
-                    val cells = parseNexoraCsvLine(line)
+                    val cells = parseNixeroCsvLine(line)
                     val isHeader = index == 0 && (cells.firstOrNull()?.trim()?.lowercase()?.let { it in listOf("name", "product", "product name") } == true)
                     if (isHeader) return@forEachIndexed
                     val productName = cells.getOrNull(0)?.trim().orEmpty()
@@ -1799,17 +1799,17 @@ fun SellerCenterScreen() {
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp),
+        Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("NEXORA SELLER CENTER", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Manage your shop and products.", color = NexoraMuted)
+            Text("NIXERO SELLER CENTER", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Manage your shop and products.", color = NixeroMuted)
         }
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(shopName.ifBlank { "Your Nexora Shop" }, color = NexoraLime, fontWeight = FontWeight.Bold)
+                    Text(shopName.ifBlank { "Your Nixero Shop" }, color = NixeroLime, fontWeight = FontWeight.Bold)
                     Text("Application: $status", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Your products: ${sellerProducts.size}", color = Color.White)
                 }
@@ -1863,7 +1863,7 @@ fun SellerCenterScreen() {
                             if (product.imageUrl.isNotBlank()) AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(120.dp))
                             Text(product.name, fontWeight = FontWeight.Bold, color = DeepGreen)
                             Text("Rs. ${product.price} • ${product.category}")
-                            Text("Stock: ${product.stock}", color = NexoraMuted)
+                            Text("Stock: ${product.stock}", color = NixeroMuted)
                         }
                         TextButton(onClick = {
                             db.collection("products").document(product.id).delete()
@@ -1985,23 +1985,23 @@ fun CustomerMessagesScreen(onLogin: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp)) {
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(NexoraLime, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.SupportAgent, null, tint = NexoraLime, modifier = Modifier.size(27.dp))
+                Box(Modifier.size(44.dp).background(NixeroLime, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.SupportAgent, null, tint = NixeroLime, modifier = Modifier.size(27.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Nexora Support", fontSize = 19.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Nixero Support", fontSize = 19.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     Text("Chat directly with the store admin", color = Color(0xFFDCE8E1), fontSize = 12.sp)
                 }
             }
         }
         if (user == null) {
             Spacer(Modifier.height(18.dp))
-            Text("Sign in to message the Nexora admin.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-            Text("Ask about products, orders or delivery. The store owner will reply here.", color = NexoraMuted, fontSize = 13.sp)
+            Text("Sign in to message the Nixero admin.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
+            Text("Ask about products, orders or delivery. The store owner will reply here.", color = NixeroMuted, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
             Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Login to start chat") }
         } else {
@@ -2010,7 +2010,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
                         Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
                             Column(Modifier.padding(10.dp)) {
-                                Text(if (message.sender == "customer") "You" else "Nexora Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(if (message.sender == "customer") "You" else "Nixero Support", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text(message.text, color = Color(0xFF26332A))
                             }
                         }
@@ -2021,7 +2021,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit) {
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Message Nexora admin...") },
+                placeholder = { Text("Message Nixero admin...") },
                 trailingIcon = {
                     IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
                         val textToSend = draft.trim()
@@ -2111,13 +2111,13 @@ fun CustomerProfileScreen() {
             }
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(NexoraIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("My Profile", fontSize = 25.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.AccountCircle, null, tint = Color.White, modifier = Modifier.size(64.dp))
-                    Text(name.ifBlank { "Nexora Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(name.ifBlank { "Nixero Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(user?.email ?: "Customer account", color = Color.White, fontSize = 13.sp)
                 }
             }
@@ -2141,7 +2141,7 @@ fun CustomerProfileScreen() {
             Text(message, color = FreshGreen)
         }
         item {
-            Text("Orders, wishlist, address book, vouchers, payment details aur support Account tab mein milenge.", color = NexoraMuted, fontSize = 13.sp)
+            Text("Orders, wishlist, address book, vouchers, payment details aur support Account tab mein milenge.", color = NixeroMuted, fontSize = 13.sp)
         }
     }
 }
@@ -2196,7 +2196,7 @@ fun CustomerVouchersScreen() {
         val registration = db.collection("offers").addSnapshotListener { snapshot, error ->
             if (error != null) message = "Offers load nahi huay."
             else if (snapshot != null) vouchers = snapshot.documents.map { doc ->
-                val title = doc.getString("title") ?: doc.getString("name") ?: "Nexora Offer"
+                val title = doc.getString("title") ?: doc.getString("name") ?: "Nixero Offer"
                 val code = doc.getString("code") ?: ""
                 val detail = doc.getString("description") ?: doc.getString("discount") ?: ""
                 listOf(title, code, detail).filter { it.isNotBlank() }.joinToString(" • ")
@@ -2244,7 +2244,7 @@ fun CustomerSettingsScreen(onLogout: () -> Unit) {
             })
         }
         Text("Language: $language")
-        Text("Privacy: Nexora account data Firebase mein store hota hai. Payment card details yahan save nahi hoti.", color = Color.Gray, fontSize = 12.sp)
+        Text("Privacy: Nixero account data Firebase mein store hota hai. Payment card details yahan save nahi hoti.", color = Color.Gray, fontSize = 12.sp)
         Text(feedback, color = FreshGreen)
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Logout") }
     }
