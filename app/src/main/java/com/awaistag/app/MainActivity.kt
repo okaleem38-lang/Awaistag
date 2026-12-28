@@ -985,6 +985,24 @@ fun ShoppingHome(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("SHOP BY CATEGORY", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            TextButton(onClick = { onTab("Categories") }) { Text("All categories") }
+                        }
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            categories.take(6).forEach { category ->
+                                AssistChip(onClick = { onCategory(category.name) }, label = { Text(category.name, fontSize = 10.sp) },
+                                    leadingIcon = { Icon(category.icon, null, modifier = Modifier.size(16.dp)) })
+                            }
+                        }
+                    }
+                }
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1183,6 +1201,20 @@ fun ShoppingHome(
                             }
                             IconButton(onClick = { onTab("Settings") }) {
                                 Icon(Icons.Default.Settings, "Settings", tint = Color.DarkGray, modifier = Modifier.size(27.dp))
+                            }
+                        }
+                    }
+                    item {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 9.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("YOUR NIXERO ACCOUNT", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                    Text("Orders, profile & favourites", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Text("${orderSummaries.size} order(s) • ${products.size} store product(s)", color = Color(0xFFE8DDF8), fontSize = 11.sp)
+                                }
+                                Button(onClick = { onTab("My Profile") }, colors = ButtonDefaults.buttonColors(containerColor = NixeroLime, contentColor = DeepGreen)) {
+                                    Text("Edit profile")
+                                }
                             }
                         }
                     }
@@ -1895,7 +1927,18 @@ fun NixeroMallScreen(
         DarazExternalListing("Reusable Water Bottle", null, "Daily Essentials", "Amazon France", "https://www.amazon.fr/"),
         DarazExternalListing("Digital Writing Tablet", null, "Books & Stationery", "Amazon US", "https://www.amazon.com/"),
         DarazExternalListing("Pencil Case Organizer", null, "Books & Stationery", "Amazon India", "https://www.amazon.in/"),
-        DarazExternalListing("Under-Cabinet LED Lights", null, "Home & Decor", "Amazon UK", "https://www.amazon.co.uk/")
+        DarazExternalListing("Under-Cabinet LED Lights", null, "Home & Decor", "Amazon UK", "https://www.amazon.co.uk/"),
+        // Discovery suggestions only; seller price and stock still need verification.
+        DarazExternalListing("Bluetooth Speaker", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Power Bank 20000mAh", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
+        DarazExternalListing("Mechanical Keyboard", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
+        DarazExternalListing("Cotton Cushion Covers", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("LED Desk Lamp", null, "Home & Decor", "Telemart", "https://www.telemart.pk/"),
+        DarazExternalListing("Women's Casual Sneakers", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Men's Casual T-Shirt", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("Hair Care Shampoo", null, "Beauty & Care", "Bagallery", "https://www.bagallery.com/"),
+        DarazExternalListing("Yoga Mat", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
+        DarazExternalListing("School Backpack", null, "Kids & Baby", "Daraz Pakistan", "https://www.daraz.pk/")
     ).filterNot { external ->
         products.any { it.name.trim().equals(external.name.trim(), ignoreCase = true) }
     }
@@ -2494,11 +2537,18 @@ fun CustomerProfileScreen() {
     LazyColumn(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("My Profile", fontSize = 25.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.AccountCircle, null, tint = Color.White, modifier = Modifier.size(64.dp))
-                    Text(name.ifBlank { "Nixero Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(user?.email ?: "Customer account", color = Color.White, fontSize = 13.sp)
+            Text("Manage your Nixero customer details", color = NixeroMuted, fontSize = 12.sp)
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(62.dp).background(Color(0xFF7B35D7), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(38.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("NIXERO MEMBER", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text(name.ifBlank { "Nixero Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(user?.email ?: "Customer account", color = Color(0xFFE8DDF8), fontSize = 12.sp)
+                    }
                 }
             }
         }
