@@ -2202,6 +2202,8 @@ fun SellerCenterScreen() {
     var productStock by remember { mutableStateOf("10") }
     var productImageUrl by remember { mutableStateOf("") }
     var sellerProducts by remember { mutableStateOf(listOf<ShopProduct>()) }
+    var sellerStockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var sellerPriceDrafts by remember { mutableStateOf(mapOf<String, String>()) }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
@@ -2292,17 +2294,54 @@ fun SellerCenterScreen() {
             }
             items(sellerProducts) { product ->
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            if (product.imageUrl.isNotBlank()) AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(120.dp))
-                            Text(product.name, fontWeight = FontWeight.Bold, color = DeepGreen)
-                            Text("Rs. ${product.price} • ${product.category}")
-                            Text("Stock: ${product.stock}", color = NixeroMuted)
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (product.imageUrl.isNotBlank()) {
+                            AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(150.dp))
                         }
-                        TextButton(onClick = {
-                            db.collection("products").document(product.id).delete()
-                                .addOnFailureListener { feedback = "Delete failed: ${it.localizedMessage}" }
-                        }) { Text("Delete", color = Color.Red) }
+                        Text(product.name, fontWeight = FontWeight.Bold, color = DeepGreen)
+                        Text(product.category, color = NixeroMuted, fontSize = 12.sp)
+                        OutlinedTextField(
+                            value = sellerPriceDrafts[product.id] ?: product.price.toString(),
+                            onValueChange = { value -> sellerPriceDrafts = sellerPriceDrafts + (product.id to value.filter { c -> c.isDigit() || c == '.' }.take(12)) },
+                            label = { Text("Selling price (Rs.)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        )
+                        OutlinedTextField(
+                            value = sellerStockDrafts[product.id] ?: product.stock.toString(),
+                            onValueChange = { value -> sellerStockDrafts = sellerStockDrafts + (product.id to value.filter(Char::isDigit).take(8)) },
+                            label = { Text("Available stock") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val price = (sellerPriceDrafts[product.id] ?: product.price.toString()).toDoubleOrNull()
+                                    val stock = (sellerStockDrafts[product.id] ?: product.stock.toString()).toIntOrNull()
+                                    if (price == null || !price.isFinite() || price <= 0 || price > 100000000 || stock == null || stock !in 0..10000000) {
+                                        feedback = "Valid price aur stock quantity enter karein."
+                                    } else {
+                                        db.collection("products").document(product.id)
+                                            .update(mapOf("price" to price, "stock" to stock))
+                                            .addOnSuccessListener {
+                                                sellerPriceDrafts = sellerPriceDrafts - product.id
+                                                sellerStockDrafts = sellerStockDrafts - product.id
+                                                feedback = "Price aur stock update ho gaye."
+                                            }
+                                            .addOnFailureListener { feedback = "Update failed: ${it.localizedMessage}" }
+                                    }
+                                }
+                            ) { Text("Save changes") }
+                            TextButton(onClick = {
+                                db.collection("products").document(product.id).delete()
+                                    .addOnSuccessListener { feedback = "Product delete ho gaya." }
+                                    .addOnFailureListener { feedback = "Delete failed: ${it.localizedMessage}" }
+                            }) { Text("Delete", color = Color.Red) }
+                        }
                     }
                 }
             }
