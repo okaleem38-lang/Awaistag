@@ -864,14 +864,28 @@ fun ShoppingHome(
                 listOf(
                     "Home" to Icons.Default.Home,
                     "Messages" to Icons.Default.Chat,
-                    "Shop" to Icons.Default.Storefront,
+                    "DM" to Icons.Default.Storefront,
                     "Cart" to Icons.Default.ShoppingCart,
                     "Account" to Icons.Default.Person
                 ).forEach { (name, icon) ->
                     NavigationBarItem(
-                        selected = page == name || (name == "Shop" && page == "Categories"),
-                        onClick = { onTab(if (name == "Shop") "Categories" else name) },
-                        icon = { Icon(icon, name) },
+                        selected = page == name || (name == "DM" && (page == "Shop" || page == "Categories")),
+                        onClick = { onTab(if (name == "DM") "Categories" else name) },
+                        icon = {
+                            if (name == "DM") {
+                                Surface(
+                                    modifier = Modifier.size(30.dp),
+                                    shape = RoundedCornerShape(topStart = 11.dp, topEnd = 11.dp, bottomStart = 15.dp, bottomEnd = 15.dp),
+                                    color = DeepGreen
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("dm", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp)
+                                    }
+                                }
+                            } else {
+                                Icon(icon, name)
+                            }
+                        },
                         label = { Text(name) }
                     )
                 }
