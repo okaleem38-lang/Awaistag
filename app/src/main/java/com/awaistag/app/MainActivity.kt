@@ -173,12 +173,12 @@ fun NixeroApp() {
     var isOwner by remember {
         mutableStateOf(initialOwner && initialUser?.isEmailVerified == true)
     }
+    var selectedCountry by remember { mutableStateOf("Pakistan") }
     var page by remember {
         mutableStateOf(
             when {
                 initialOwner && initialUser?.isEmailVerified == true -> "admin"
-                initialUser != null && !initialOwner -> "home"
-                else -> "welcome"
+                else -> "country"
             }
         )
     }
@@ -276,6 +276,21 @@ fun NixeroApp() {
         )
     ) {
         when (page) {
+            "country" -> CountrySelectionScreen(
+                selectedCountry = selectedCountry,
+                onSelectCountry = { country ->
+                    selectedCountry = country
+                    val currency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "France" to "EUR", "Germany" to "EUR", "India" to "INR", "Nepal" to "NPR")[country] ?: "PKR"
+                    auth.currentUser?.let { user ->
+                        db.collection("customerSettings").document(user.uid).set(
+                            hashMapOf("country" to country, "currency" to currency),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    }
+                    page = if (auth.currentUser != null) "home" else "welcome"
+                }
+            )
+
             "welcome" -> WelcomeScreen(
                 onSignup = { page = "signup" },
                 onLogin = { page = "login" },
@@ -301,6 +316,13 @@ fun NixeroApp() {
                         page = "welcome"
                     } else if (page != "adminLogin") {
                         isOwner = false
+                        val currency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "France" to "EUR", "Germany" to "EUR", "India" to "INR", "Nepal" to "NPR")[selectedCountry] ?: "PKR"
+                        signedInUser?.let { user ->
+                            db.collection("customerSettings").document(user.uid).set(
+                                hashMapOf("country" to selectedCountry, "currency" to currency),
+                                com.google.firebase.firestore.SetOptions.merge()
+                            )
+                        }
                         page = "home"
                     } else {
                         auth.signOut()
@@ -375,6 +397,7 @@ fun NixeroApp() {
 
             else -> ShoppingHome(
                 page = page,
+                initialCountry = selectedCountry,
                 products = products,
                 productLoadError = productLoadError,
                 cart = cart,
@@ -420,6 +443,53 @@ fun NixeroApp() {
                     page = "welcome"
                 }
             )
+        }
+    }
+}
+
+@Composable
+fun CountrySelectionScreen(
+    selectedCountry: String,
+    onSelectCountry: (String) -> Unit
+) {
+    val countries = listOf(
+        "Pakistan" to "PKR",
+        "United States" to "USD",
+        "United Kingdom" to "GBP",
+        "France" to "EUR",
+        "Germany" to "EUR",
+        "India" to "INR",
+        "Nepal" to "NPR"
+    )
+    Column(
+        Modifier.fillMaxSize().background(NixeroIvory).padding(22.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("NIXERO", color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Spacer(Modifier.height(28.dp))
+        Text("What is your country?", color = DeepGreen, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Apna country select karein", color = NixeroMuted, fontSize = 14.sp)
+        Spacer(Modifier.height(18.dp))
+        countries.forEach { (country, currency) ->
+            Card(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelectCountry(country) },
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selectedCountry == country) LightGreen else Color.White
+                )
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(country, color = DeepGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(currency, color = NixeroMuted, fontSize = 13.sp)
+                    if (selectedCountry == country) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = DeepGreen)
+                    }
+                }
+            }
         }
     }
 }
@@ -754,6 +824,7 @@ private fun categoryImageUrl(name: String): String = when (name) {
 @Composable
 fun ShoppingHome(
     page: String,
+    initialCountry: String,
     products: List<ShopProduct>,
     productLoadError: String,
     cart: List<ShopProduct>,
@@ -781,7 +852,7 @@ fun ShoppingHome(
 
     val displayProducts = products
 
-    var selectedCountry by remember { mutableStateOf("Pakistan") }
+    var selectedCountry by remember { mutableStateOf(initialCountry) }
     var countryMenuExpanded by remember { mutableStateOf(false) }
     val supportedCountries = listOf("Pakistan", "United States", "United Kingdom", "France", "Germany", "India", "Nepal")
     val countryCurrency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "France" to "EUR", "Germany" to "EUR", "India" to "INR", "Nepal" to "NPR")
@@ -959,7 +1030,7 @@ fun ShoppingHome(
                                         countryMenuExpanded = false
                                         val user = FirebaseAuth.getInstance().currentUser
                                         if (user != null) FirebaseFirestore.getInstance().collection("customerSettings").document(user.uid)
-                                            .set(hashMapOf("country" to country), com.google.firebase.firestore.SetOptions.merge())
+                                            .set(hashMapOf("country" to country, "currency" to (countryCurrency[country] ?: "PKR")), com.google.firebase.firestore.SetOptions.merge())
                                     })
                                 }
                             }
