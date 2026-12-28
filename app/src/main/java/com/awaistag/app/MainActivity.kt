@@ -770,39 +770,7 @@ fun ShoppingHome(
         ShopCategory("Kids & Baby", Icons.Default.ChildCare)
     )
 
-    val sampleProducts = remember {
-        listOf(
-            ShopProduct("demo-headphones", "Wireless Bluetooth Headphones", 3499.0, "Tech & Gadgets", 12, "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700"),
-            ShopProduct("demo-watch", "Smart Fitness Watch", 5999.0, "Tech & Gadgets", 8, "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700"),
-            ShopProduct("demo-phone", "Smartphone 128GB", 54999.0, "Tech & Gadgets", 5, "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700"),
-            ShopProduct("demo-speaker", "Portable Bluetooth Speaker", 2799.0, "Tech & Gadgets", 11, "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=700"),
-            ShopProduct("demo-shoes", "Everyday Sports Sneakers", 4299.0, "Fashion Studio", 15, "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700"),
-            ShopProduct("demo-bag", "Classic Everyday Backpack", 2899.0, "Fashion Studio", 10, "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700"),
-            ShopProduct("demo-sunglasses", "Classic Sunglasses", 1599.0, "Fashion Studio", 18, "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=700"),
-            ShopProduct("demo-lamp", "Minimal Desk Lamp", 2499.0, "Home & Decor", 7, "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=700"),
-            ShopProduct("demo-cushion", "Decorative Cushion Set", 1799.0, "Home & Decor", 14, "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=700"),
-            ShopProduct("demo-bottle", "Insulated Water Bottle", 1299.0, "Daily Essentials", 20, "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=700"),
-            ShopProduct("demo-organizer", "Home Storage Organizer", 999.0, "Daily Essentials", 16, "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=700"),
-            ShopProduct("demo-skincare", "Daily Care Set", 1899.0, "Beauty & Care", 9, "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=700"),
-            ShopProduct("demo-perfume", "Fresh Everyday Fragrance", 3299.0, "Beauty & Care", 6, "https://images.unsplash.com/photo-1541643600914-78b084683601?w=700"),
-            ShopProduct("demo-yogamat", "Exercise Yoga Mat", 2199.0, "Sports & Fitness", 13, "https://images.unsplash.com/photo-1592432678016-e910b452f9a2?w=700"),
-            ShopProduct("demo-football", "Training Football", 1899.0, "Sports & Fitness", 8, "https://images.unsplash.com/photo-1614632537423-1e6c2e7e0c3b?w=700"),
-            ShopProduct("demo-teddy", "Soft Teddy Bear", 1499.0, "Toys & Games", 10, "https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=700"),
-            ShopProduct("demo-puzzle", "Family Puzzle Game", 1199.0, "Toys & Games", 12, "https://images.unsplash.com/photo-1606503153255-59d8b8b821e2?w=700"),
-            ShopProduct("demo-notebook", "Premium Notebook Set", 899.0, "Books & Stationery", 25, "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=700"),
-            ShopProduct("demo-carholder", "Car Phone Holder", 1399.0, "Auto Accessories", 17, "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=700"),
-            ShopProduct("demo-babytoy", "Baby Soft Toy Set", 1699.0, "Kids & Baby", 9, "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=700"),
-            ShopProduct("demo-monitor", "24-inch Full HD Monitor", 24999.0, "Tech & Gadgets", 6, "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=700"),
-            ShopProduct("demo-kurta", "Men's Casual Cotton Kurta", 2199.0, "Fashion Studio", 14, "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=700"),
-            ShopProduct("demo-chair", "Ergonomic Study Chair", 8999.0, "Home & Decor", 4, "https://images.unsplash.com/photo-1509941943102-10c232535736?w=700"),
-            ShopProduct("demo-blender", "Compact Kitchen Blender", 3799.0, "Daily Essentials", 7, "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=700"),
-            ShopProduct("demo-book", "Beginner English Learning Book", 750.0, "Books & Stationery", 20, "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=700"),
-            ShopProduct("demo-dumbbells", "Adjustable Dumbbell Pair", 4999.0, "Sports & Fitness", 5, "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=700"),
-            ShopProduct("demo-carvacuum", "Portable Car Vacuum Cleaner", 3299.0, "Auto Accessories", 8, "https://images.unsplash.com/photo-1558317374-067fb5f30001?w=700"),
-            ShopProduct("demo-lunchbox", "Insulated Lunch Box", 1199.0, "Daily Essentials", 18, "https://images.unsplash.com/photo-1607622750671-6cd9a99eabd4?w=700")
-        )
-    }
-    val displayProducts = if (products.isEmpty()) sampleProducts else products
+    val displayProducts = products
 
     var search by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("Recommended") }
