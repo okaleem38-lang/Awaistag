@@ -879,12 +879,12 @@ fun ShoppingHome(
                         icon = {
                             if (name == "DM") {
                                 Surface(
-                                    modifier = Modifier.size(30.dp),
-                                    shape = RoundedCornerShape(topStart = 11.dp, topEnd = 11.dp, bottomStart = 15.dp, bottomEnd = 15.dp),
-                                    color = DeepGreen
+                                    modifier = Modifier.size(34.dp),
+                                    shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 15.dp, bottomEnd = 15.dp),
+                                    color = Color(0xFF7136C8)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text("dm", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp)
+                                        Text("N", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
                                     }
                                 }
                             } else {
