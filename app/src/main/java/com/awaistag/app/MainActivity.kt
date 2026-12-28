@@ -1100,10 +1100,21 @@ fun ShoppingHome(
                             Text("SHOP BY CATEGORY", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                             TextButton(onClick = { onTab("Categories") }) { Text("All categories") }
                         }
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            categories.take(6).forEach { category ->
-                                AssistChip(onClick = { onCategory(category.name) }, label = { Text(category.name, fontSize = 10.sp) },
-                                    leadingIcon = { Icon(category.icon, null, modifier = Modifier.size(16.dp)) })
+                        categories.chunked(5).forEach { categoryRow ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                categoryRow.forEach { category ->
+                                    Card(
+                                        Modifier.weight(1f).clickable { onCategory(category.name) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
+                                    ) {
+                                        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Icon(category.icon, null, tint = DeepGreen, modifier = Modifier.size(23.dp))
+                                            Text(category.name.substringBefore(" "), color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        }
+                                    }
+                                }
+                                repeat(5 - categoryRow.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -1148,16 +1159,27 @@ fun ShoppingHome(
                                 Divider(color = LightGreen)
                                 Text("250 SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                                 Text("Preview only • Har item NOT AVAILABLE hai", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                homeSamples.forEach { sample ->
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Color(0xFFF8F5FF), RoundedCornerShape(10.dp)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(42.dp).background(Color.White, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(24.dp))
+                                homeSamples.chunked(2).forEach { pair ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                        pair.forEach { sample ->
+                                            Card(
+                                                Modifier.weight(1f).padding(vertical = 4.dp),
+                                                shape = RoundedCornerShape(14.dp),
+                                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
+                                            ) {
+                                                Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    Box(Modifier.fillMaxWidth().height(76.dp).background(Color.White, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                                        Icon(Icons.Default.ShoppingBag, null, tint = FreshGreen, modifier = Modifier.size(34.dp))
+                                                    }
+                                                    Text(sample.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2, minLines = 2)
+                                                    Text(sample.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
+                                                    Surface(color = Color(0xFFFFE5E3), shape = RoundedCornerShape(6.dp)) {
+                                                        Text("NOT AVAILABLE", modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp), color = Color(0xFFB3261E), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                                                    }
+                                                }
+                                            }
                                         }
-                                        Column(Modifier.weight(1f).padding(start = 9.dp)) {
-                                            Text(sample.name, color = DeepGreen, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1)
-                                            Text(sample.category, color = NixeroMuted, fontSize = 9.sp)
-                                        }
-                                        Text("NOT AVAILABLE", color = Color(0xFFB3261E), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
                                 Text("SHOP ALL PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
