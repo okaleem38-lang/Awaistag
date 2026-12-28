@@ -333,13 +333,13 @@ fun NixeroApp() {
                             .addOnFailureListener { error -> adminOperationMessage = "Order update failed: ${error.localizedMessage ?: "Firebase error"}" }
                     },
                     onAdd = { name, price, category, stock, isDaraz ->
-                        val commission = if (isDaraz) price * 0.05 else 0.0
+                        val commission = if (isDaraz) price * 0.02 else 0.0
                         val data = hashMapOf(
                             "name" to name,
                             "price" to (price + commission).toString(),
                             "basePrice" to price,
                             "source" to if (isDaraz) "Daraz (manual import)" else "Nixero",
-                            "commissionRate" to if (isDaraz) 5 else 0,
+                            "commissionRate" to if (isDaraz) 2 else 0,
                             "commissionAmount" to commission,
                             "category" to category,
                             "stock" to stock
@@ -1950,7 +1950,10 @@ fun NixeroMallScreen(
                             }
                             Text(listing.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
                             Text(listing.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
-                            Text("Daraz listed: Rs. ${listing.price}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                            val betterPrice = listing.price * 1.02
+                            Text("Original: Rs. ${listing.price}", color = NixeroMuted, fontSize = 12.sp)
+                            Text("Behtar: Rs. ${"%.2f".format(betterPrice)}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("2% commission included", color = FreshGreen, fontSize = 10.sp)
                             Text("Stock: check on Daraz", color = NixeroMuted, fontSize = 10.sp)
                             OutlinedButton(
                                 onClick = {
@@ -2877,11 +2880,11 @@ fun OwnerDashboard(
                                     Checkbox(checked = isDarazProduct, onCheckedChange = { isDarazProduct = it })
                                     Column(Modifier.weight(1f)) {
                                         Text("Daraz product", fontWeight = FontWeight.SemiBold, color = DeepGreen)
-                                        Text("5% commission automatically add hogi (manual product details)", fontSize = 11.sp, color = Color.Gray)
+                                        Text("2% commission automatically add hogi (manual product details)", fontSize = 11.sp, color = Color.Gray)
                                     }
                                 }
                                 val enteredPrice = price.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-                                Text("Nixero price: Rs. " + "%.2f".format(enteredPrice * (if (isDarazProduct) 1.05 else 1.0)), color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text("Original: Rs. " + "%.2f".format(enteredPrice), color = NixeroMuted, fontSize = 12.sp)\n                                Text("Behtar: Rs. " + "%.2f".format(enteredPrice * (if (isDarazProduct) 1.02 else 1.0)), color = DeepGreen, fontWeight = FontWeight.Bold)
                                 Button(onClick = {
                                     val amount = price.toDoubleOrNull()
                                     val qty = stock.toIntOrNull()
