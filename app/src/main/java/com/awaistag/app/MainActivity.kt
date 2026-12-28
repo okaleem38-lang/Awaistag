@@ -1864,7 +1864,8 @@ fun NixeroMallScreen(
 ) {
     val context = LocalContext.current
     // Snapshot examples from public Daraz listings. Prices are indicative; stock is not verified.
-    val darazListings = listOf(\n        // Daraz and other Pakistani-platform discovery examples plus Amazon research picks.
+    val darazListings = listOf(
+        // Daraz and other Pakistani-platform discovery examples plus Amazon research picks.
         DarazExternalListing("Mobile Phone Stand / Retractable Holder", 261, "Tech & Gadgets"),
         DarazExternalListing("Lenovo HEO5X Bluetooth Neckband", 320, "Tech & Gadgets"),
         DarazExternalListing("M10 Wireless Bluetooth Earbuds", 599, "Tech & Gadgets"),
@@ -2971,7 +2972,8 @@ fun OwnerDashboard(
                                     }
                                 }
                                 val enteredPrice = price.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-                                Text("Original: Rs. " + "%.2f".format(enteredPrice), color = NixeroMuted, fontSize = 12.sp)\n                                Text("Behtar: Rs. " + "%.2f".format(enteredPrice * (if (isDarazProduct) 1.02 else 1.0)), color = DeepGreen, fontWeight = FontWeight.Bold)
+                                Text("Original: Rs. " + "%.2f".format(enteredPrice), color = NixeroMuted, fontSize = 12.sp)
+                                Text("Behtar: Rs. " + "%.2f".format(enteredPrice * (if (isDarazProduct) 1.02 else 1.0)), color = DeepGreen, fontWeight = FontWeight.Bold)
                                 Button(onClick = {
                                     val amount = price.toDoubleOrNull()
                                     val qty = stock.toIntOrNull()
