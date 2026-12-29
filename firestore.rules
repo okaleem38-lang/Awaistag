@@ -215,15 +215,19 @@ service cloud.firestore {
           "items", "total", "status", "paymentMethod", "createdAt",
           "country", "currency", "priceCurrency", "deliveryMethod",
           "deliveryConfirmationRequired", "deliveryAddress",
-          "paymentConfirmationRequired"
+          "paymentConfirmationRequired", "sellerIds", "sellerStatuses"
         ])
         && request.resource.data.keys().hasOnly([
           "userId", "userEmail", "customerName", "phone", "address",
           "items", "total", "status", "paymentMethod", "createdAt",
           "country", "currency", "priceCurrency", "deliveryMethod",
           "deliveryConfirmationRequired", "deliveryAddress",
-          "paymentConfirmationRequired"
+          "paymentConfirmationRequired", "sellerIds", "sellerStatuses"
         ])
+        && request.resource.data.sellerIds is list
+        && request.resource.data.sellerIds.size() <= 50
+        && request.resource.data.sellerStatuses is map
+        && request.resource.data.sellerStatuses.keys().hasOnly(request.resource.data.sellerIds)
         && request.resource.data.country == "Pakistan"
         && request.resource.data.currency == "PKR"
         && request.resource.data.priceCurrency == "PKR"
@@ -254,11 +258,17 @@ service cloud.firestore {
         && request.resource.data.status == "Pending"
         && request.resource.data.paymentMethod == "Cash on Delivery";
       allow read: if isOwner()
-        || (signedIn() && resource.data.userId == request.auth.uid);
-      allow update: if isOwner()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(["status"])
-        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status);
+        || (signedIn() && resource.data.userId == request.auth.uid)
+        || (signedIn() && request.auth.uid in resource.data.sellerIds);
+      allow update: if (isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status))
+        || (signedIn()
+          && request.auth.uid in resource.data.sellerIds
+          && get(/databases/$(database)/documents/sellerApplications/$(request.auth.uid)).data.status == "Approved"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["sellerStatuses"])
+          && request.resource.data.sellerStatuses.diff(resource.data.sellerStatuses).affectedKeys().hasOnly([request.auth.uid])
+          && isValidOrderStatusTransition(resource.data.sellerStatuses[request.auth.uid], request.resource.data.sellerStatuses[request.auth.uid]));
       allow delete: if isOwner();
     }
 
