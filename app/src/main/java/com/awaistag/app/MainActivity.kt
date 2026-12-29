@@ -585,6 +585,7 @@ fun AccountScreen(
     onBack: () -> Unit,
     onSuccess: () -> Unit
 ) {
+    var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf(if (title == "Owner Admin Login") OWNER_EMAIL else "") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -628,137 +629,96 @@ fun AccountScreen(
         }
     }
 
+    val isSignup = buttonText == "Sign Up"
     Column(
-        Modifier.fillMaxSize().background(NixeroIvory).padding(24.dp),
+        Modifier.fillMaxSize().background(Color(0xFF16052E)).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            title,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold,
-            color = DeepGreen
-        )
-        Spacer(Modifier.height(20.dp))
-
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text(if (title == "Owner Admin Login") "Owner Email Address" else "Email Address") },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email
-            ),
-            singleLine = true
-        )
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                if (email.isBlank() || password.length < 6) {
-                    message = "Valid email aur 6 characters ka password enter karein."
-                } else if (title == "Owner Admin Login" && !email.trim().equals(OWNER_EMAIL, ignoreCase = true)) {
-                    message = "Owner Admin ke liye configured owner email use karein."
-                } else {
-                    loading = true
-
-                    val task = if (buttonText == "Sign Up") {
-                        auth.createUserWithEmailAndPassword(
-                            email.trim(), password
-                        )
-                    } else {
-                        auth.signInWithEmailAndPassword(
-                            email.trim(), password
-                        )
-                    }
-
-                    task.addOnCompleteListener { result ->
-                        loading = false
-
-                        if (result.isSuccessful) {
-                            val currentUser = auth.currentUser
-                            val ownerAccount = currentUser?.uid == OWNER_UID
-
-                            if (buttonText == "Sign Up") {
-                                if (ownerAccount) {
-                                    message = "Owner account pehle se configured hai."
-                                    auth.signOut()
-                                } else {
-                                    onSuccess()
-                                }
-                            } else if (title == "Owner Admin Login" && !ownerAccount) {
-                                auth.signOut()
-                                message = "Owner Admin ke liye authorized owner account zaroori hai."
-                            } else if (ownerAccount && currentUser?.isEmailVerified != true) {
-                                verificationPending = true
-                                currentUser?.sendEmailVerification()
-                                    ?.addOnCompleteListener { verification ->
-                                        message = if (verification.isSuccessful) {
-                                            "Verification email bhej di gayi hai. Inbox/Spam check karein, link open karein, phir neeche 'I've verified' dabayein."
-                                        } else {
-                                            "Email send nahi hui: ${verification.exception?.localizedMessage ?: "Firebase error"}. Resend button try karein."
-                                        }
-                                    } ?: run {
-                                        message = "Verification status check nahi ho saka. Resend button try karein."
-                                    }
-                            } else {
-                                onSuccess()
-                            }
-                        } else {
-                            val authError = result.exception as? com.google.firebase.auth.FirebaseAuthException
-                            message = if (authError != null) {
-                                "Firebase error ${authError.errorCode}: ${authError.localizedMessage ?: "Login failed"}"
-                            } else {
-                                result.exception?.localizedMessage ?: "Login failed"
-                            }
-                        }
-                    }
-                }
-            },
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (loading) "Please wait..." else buttonText)
+        Box(Modifier.size(66.dp).background(Color(0xFF7026D9), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+            Text("NM", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         }
-
-        if (title == "Welcome Back" && !verificationPending) {
-            TextButton(onClick = { moreOptionsExpanded = !moreOptionsExpanded }, modifier = Modifier.fillMaxWidth(), enabled = !loading) {
-                Text(if (moreOptionsExpanded) "Hide more options" else "More options")
-            }
-            if (moreOptionsExpanded) {
-                OutlinedButton(
+        Spacer(Modifier.height(10.dp))
+        Text("NEXORA MARKET", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+        Text(if (isSignup) "Create an account and start exploring" else "Welcome back to your marketplace", color = Color(0xFFCBB4EE), fontSize = 12.sp)
+        Spacer(Modifier.height(20.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCFF))) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color(0xFF35105D))
+                Text(if (isSignup) "Join NEXORA MARKET today" else "Sign in to continue", color = Color(0xFF766A86), fontSize = 13.sp)
+                if (isSignup) OutlinedTextField(value = fullName, onValueChange = { fullName = it.take(80) }, label = { Text("Full Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(if (title == "Owner Admin Login") "Owner Email Address" else "Email Address") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true)
+                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(if (isSignup) "Create Password" else "Password") }, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                Button(
                     onClick = {
-                        val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-                        if (activity == null) {
-                            message = "Google sign-in is unavailable on this screen."
-                        } else if (id == 0) {
-                            message = "Google setup pending: Firebase Console mein Google provider enable karke updated google-services.json add karein."
+                        if ((isSignup && fullName.trim().length !in 2..80) || email.isBlank() || password.length < 6) {
+                            message = if (isSignup && fullName.trim().length !in 2..80) "Please enter your full name (2–80 characters)." else "Valid email aur 6 characters ka password enter karein."
+                        } else if (title == "Owner Admin Login" && !email.trim().equals(OWNER_EMAIL, ignoreCase = true)) {
+                            message = "Owner Admin ke liye configured owner email use karein."
                         } else {
-                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                                .requestEmail()
-                                .requestIdToken(context.getString(id))
-                                .build()
-                            googleLauncher.launch(GoogleSignIn.getClient(activity, options).signInIntent)
+                            loading = true
+                            val task = if (isSignup) auth.createUserWithEmailAndPassword(email.trim(), password) else auth.signInWithEmailAndPassword(email.trim(), password)
+                            task.addOnCompleteListener { result ->
+                                loading = false
+                                if (result.isSuccessful) {
+                                    val currentUser = auth.currentUser
+                                    val ownerAccount = currentUser?.uid == OWNER_UID
+                                    if (isSignup) {
+                                        if (ownerAccount) { message = "Owner account pehle se configured hai."; auth.signOut() }
+                                        else {
+                                            currentUser?.let { user ->
+                                                user.updateProfile(com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(fullName.trim()).build())
+                                                FirebaseFirestore.getInstance().collection("users").document(user.uid).set(hashMapOf("fullName" to fullName.trim(), "email" to email.trim()), com.google.firebase.firestore.SetOptions.merge())
+                                            }
+                                            onSuccess()
+                                        }
+                                    } else if (title == "Owner Admin Login" && !ownerAccount) {
+                                        auth.signOut(); message = "Owner Admin ke liye authorized owner account zaroori hai."
+                                    } else if (ownerAccount && currentUser?.isEmailVerified != true) {
+                                        verificationPending = true
+                                        currentUser?.sendEmailVerification()?.addOnCompleteListener { verification ->
+                                            message = if (verification.isSuccessful) "Verification email bhej di gayi hai. Inbox/Spam check karein, link open karein, phir neeche 'I've verified' dabayein." else "Email send nahi hui: ${verification.exception?.localizedMessage ?: "Firebase error"}."
+                                        }
+                                    } else onSuccess()
+                                } else {
+                                    val authError = result.exception as? com.google.firebase.auth.FirebaseAuthException
+                                    message = if (authError != null) "Firebase error ${authError.errorCode}: ${authError.localizedMessage ?: "Login failed"}" else result.exception?.localizedMessage ?: "Login failed"
+                                }
+                            }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !loading
-                ) {
-                    Icon(Icons.Default.AccountCircle, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Continue with Google")
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7026D9))
+                ) { Text(if (loading) "Please wait..." else buttonText, fontWeight = FontWeight.Bold) }
+                if (title != "Owner Admin Login" && !verificationPending) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        HorizontalDivider(Modifier.weight(1f), color = Color(0xFFE5D9F1))
+                        Text("  OR  ", color = Color(0xFF8C7B9C), fontSize = 11.sp)
+                        HorizontalDivider(Modifier.weight(1f), color = Color(0xFFE5D9F1))
+                    }
+                    OutlinedButton(onClick = {
+                        val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+                        if (activity == null) message = "Google sign-in is unavailable on this screen."
+                        else if (id == 0) message = "Google setup pending: Firebase Console mein Google provider enable karke updated google-services.json add karein."
+                        else {
+                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestIdToken(context.getString(id)).build()
+                            googleLauncher.launch(GoogleSignIn.getClient(activity, options).signInIntent)
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), enabled = !loading, shape = RoundedCornerShape(12.dp)) { Text("G   Continue with Google") }
+                    OutlinedButton(onClick = { message = "Facebook sign-in abhi configure nahi hai. Email/password se account bana sakte hain." }, modifier = Modifier.fillMaxWidth(), enabled = !loading, shape = RoundedCornerShape(12.dp)) { Text("f   Continue with Facebook") }
+                    OutlinedButton(onClick = { message = "Apple sign-in abhi configure nahi hai. Email/password se account bana sakte hain." }, modifier = Modifier.fillMaxWidth(), enabled = !loading, shape = RoundedCornerShape(12.dp)) { Text("Apple   Continue with Apple") }
                 }
+                if (title == "Welcome Back" && !verificationPending) TextButton(onClick = { moreOptionsExpanded = !moreOptionsExpanded }, modifier = Modifier.fillMaxWidth(), enabled = !loading) { Text(if (moreOptionsExpanded) "Hide more options" else "More options") }
+                if (isSignup) TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Already have an account? Login") }
+                else TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+                Text(message, color = if (message.contains("bhej di") || message.contains("Verification email")) DeepGreen else Color.Red, fontSize = 12.sp)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        Text("Shop Smart  •  Live Better", color = Color(0xFFCBB4EE), fontSize = 12.sp)
+    }
 
         if (title == "Owner Admin Login" && !verificationPending) {
             TextButton(
