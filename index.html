@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090713"><meta name="description" content="NEXORA MARKET — discover products, explore categories and connect with sellers.">
+<meta name="theme-color" content="#090713"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta property="og:title" content="NEXORA MARKET"><meta property="og:description" content="Discover products and explore the NEXORA MARKET marketplace preview."><meta property="og:type" content="website"><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="./favicon.svg" type="image/svg+xml"><meta name="description" content="NEXORA MARKET — discover products, explore categories and connect with sellers.">
 <title>NEXORA MARKET — Discover what's next</title>
 <style>
 :root{color-scheme:dark;--bg:#090713;--panel:#141022;--panel2:#1b1530;--line:#302447;--muted:#aaa0bd;--text:#f8f5ff;--purple:#9b5cff;--pink:#ed65d8;--cyan:#65e6f4}
@@ -35,5 +35,6 @@ const chips=document.getElementById('chips'),grid=document.getElementById('produ
 categories.forEach(c=>{const b=document.createElement('button');b.className='chip'+(c==='All'?' active':'');b.textContent=c;b.onclick=()=>{active=c;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x.textContent===c));render()};chips.appendChild(b)});
 function render(){let list=items.filter(x=>(active==='All'||x.cat===active)&&x.name.toLowerCase().includes(document.getElementById('search').value.toLowerCase()));if(document.getElementById('sort').value==='az')list.sort((a,b)=>a.name.localeCompare(b.name));grid.innerHTML='';if(!list.length){grid.innerHTML='<div class="empty">No matching products. Try another search.</div>';return}list.forEach(x=>{const el=document.createElement('article');el.className='product';el.innerHTML='<div class="art" aria-hidden="true">'+x.icon+'</div><div class="info"><div class="tag">'+x.cat.toUpperCase()+'</div><h3>'+x.name+'</h3><div class="price">'+x.price+'</div><span class="status">NOT AVAILABLE</span><button class="btn cardbtn" disabled aria-disabled="true" title="Purchasing is not enabled">Coming soon</button></div>';grid.appendChild(el)})}
 document.getElementById('search').addEventListener('input',render);document.getElementById('sort').addEventListener('change',render);document.getElementById('year').textContent=new Date().getFullYear();function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2800)}render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
 </script>
 </body></html>
