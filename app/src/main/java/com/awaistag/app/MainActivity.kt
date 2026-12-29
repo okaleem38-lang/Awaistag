@@ -50,7 +50,7 @@ private const val OWNER_UID = "Jfp0Q5VOdKRPXBMmLNE1OZNpVP03"
 private val DeepGreen = Color(0xFF5B16C9)
 private val FreshGreen = Color(0xFF8B35F0)
 private val LightGreen = Color(0xFFF1E9FF)
-private val NixeroIvory = Color(0xFFF8F5FF)
+private val NixeroIvory = Color(0xFF10001F)
 private val NixeroLime = Color(0xFFE4C7FF)
 private val NixeroMuted = Color(0xFF766A86)
 
@@ -963,7 +963,7 @@ fun ShoppingHome(
     Scaffold(
         containerColor = NixeroIvory,
         bottomBar = {
-            NavigationBar(containerColor = Color.White, contentColor = DeepGreen) {
+            NavigationBar(containerColor = Color(0xFF19002F), contentColor = Color.White) {
                 listOf(
                     "Home" to Icons.Default.Home,
                     "Messages" to Icons.Default.Chat,
@@ -994,7 +994,7 @@ fun ShoppingHome(
         Column(Modifier.fillMaxSize().padding(padding).then(if (page == "Home" || page == "Categories") Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(DeepGreen)
+                    .background(Color(0xFF19002F))
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1283,6 +1283,18 @@ fun ShoppingHome(
                             }
                         }
                         Text("Sample category catalogue • Products may not be available", color = Color(0xFFCBA9E8), fontSize = 10.sp)
+                    }
+                }
+                "Vouchers" -> {
+                    Column(Modifier.fillMaxSize().background(Color(0xFF10001F)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("DEALS & VOUCHERS", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF39006A)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD000FF))) {
+                            Column(Modifier.padding(18.dp)) {
+                                Text("Big Deals • Smart Shopping", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                Text("Browse verified offers when available.", color = Color(0xFFE6C5FF), fontSize = 12.sp)
+                            }
+                        }
+                        Text("Available offers will appear here after they are added by the store.", color = Color(0xFFE6C5FF), fontSize = 13.sp)
                     }
                 }
                 "Mall" -> NixeroMallScreen(
