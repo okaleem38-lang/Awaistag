@@ -76,3 +76,10 @@ Demo catalogue entries are samples and must not be represented as purchasable st
 - functions/ — Firebase Cloud Functions.
 - firestore.rules — Firestore security rules.
 - .github/workflows/build.yml — CI build and validation workflow.
+## Website preview
+
+The repository root contains a responsive NEXORA MARKET website preview (`index.html`) with catalogue search and category filters. It is also configured as an installable progressive web app using `app.webmanifest` and an offline cache in `sw.js`.
+
+A GitHub Actions workflow (`.github/workflows/deploy-website.yml`) prepares and deploys the website to GitHub Pages when the Pages feature is enabled for this repository. The workflow is not proof of a live deployment; check its run and the repository Pages settings for the published URL.
+
+The website is currently a catalogue/brand preview only. It does not yet connect to Firebase authentication, live Firestore inventory, customer carts/orders, seller operations, payment gateways or courier APIs. Demo catalogue items remain unavailable and cannot be purchased from the website.
