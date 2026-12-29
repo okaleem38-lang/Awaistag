@@ -2597,9 +2597,9 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
         ) {
             Text("Messages", color = Color(0xFF24202A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             TextButton(onClick = { selectedSection = "Chats" }) {
-                Icon(Icons.Default.DoneAll, null, tint = DeepGreen, modifier = Modifier.size(17.dp))
+                Icon(Icons.Default.Chat, null, tint = DeepGreen, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Mark all as read", color = DeepGreen, fontSize = 11.sp)
+                Text("Open chats", color = DeepGreen, fontSize = 11.sp)
             }
         }
         Row(
