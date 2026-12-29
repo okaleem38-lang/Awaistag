@@ -640,12 +640,12 @@ fun AccountScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text("NEXORA MARKET", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-        Text(if (isSignup) "Create an account and start exploring" else "Welcome back to your marketplace", color = Color(0xFFCBB4EE), fontSize = 12.sp)
+        Text(if (isSignup) "Create an account and start exploring" else if (title == "Owner Admin Login") "Secure access to your store dashboard" else "Sign in and pick up where you left off", color = Color(0xFFCBB4EE), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCFF))) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Color(0xFF35105D))
-                Text(if (isSignup) "Join NEXORA MARKET today" else "Sign in to continue", color = Color(0xFF766A86), fontSize = 13.sp)
+                Text(if (isSignup) "Join NEXORA MARKET today" else if (title == "Owner Admin Login") "Authorized administrator access" else "Your marketplace is just a sign-in away", color = Color(0xFF766A86), fontSize = 13.sp)
                 if (isSignup) OutlinedTextField(value = fullName, onValueChange = { fullName = it.take(80) }, label = { Text("Full Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(if (title == "Owner Admin Login") "Owner Email Address" else "Email Address") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true)
                 OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(if (isSignup) "Create Password" else "Password") }, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), singleLine = true)
@@ -692,6 +692,29 @@ fun AccountScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7026D9))
                 ) { Text(if (loading) "Please wait..." else buttonText, fontWeight = FontWeight.Bold) }
+                if (title == "Welcome Back" && !verificationPending) {
+                    TextButton(
+                        onClick = {
+                            if (email.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                                message = "Password reset ke liye pehle valid email address enter karein."
+                            } else {
+                                loading = true
+                                auth.sendPasswordResetEmail(email.trim()).addOnCompleteListener { reset ->
+                                    loading = false
+                                    message = if (reset.isSuccessful) {
+                                        "Password reset email bhej di gayi hai. Inbox aur Spam check karein."
+                                    } else {
+                                        "Password reset nahi hui: " + (reset.exception?.localizedMessage ?: "Firebase error")
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !loading,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Forgot Password?", color = Color(0xFF7026D9), fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 if (title != "Owner Admin Login" && !verificationPending) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         HorizontalDivider(Modifier.weight(1f), color = Color(0xFFE5D9F1))
