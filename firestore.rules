@@ -215,7 +215,7 @@ service cloud.firestore {
           "items", "total", "status", "paymentMethod", "createdAt",
           "country", "currency", "priceCurrency", "deliveryMethod",
           "deliveryConfirmationRequired", "deliveryAddress",
-          "paymentConfirmationRequired", "sellerIds", "sellerStatuses"
+          "paymentConfirmationRequired", "sellerIds"
         ])
         && request.resource.data.keys().hasOnly([
           "userId", "userEmail", "customerName", "phone", "address",
@@ -226,8 +226,6 @@ service cloud.firestore {
         ])
         && request.resource.data.sellerIds is list
         && request.resource.data.sellerIds.size() <= 50
-        && request.resource.data.sellerStatuses is map
-        && request.resource.data.sellerStatuses.keys().hasOnly(request.resource.data.sellerIds)
         && request.resource.data.country == "Pakistan"
         && request.resource.data.currency == "PKR"
         && request.resource.data.priceCurrency == "PKR"
@@ -258,20 +256,55 @@ service cloud.firestore {
         && request.resource.data.status == "Pending"
         && request.resource.data.paymentMethod == "Cash on Delivery";
       allow read: if isOwner()
-        || (signedIn() && resource.data.userId == request.auth.uid)
-        || (signedIn() && request.auth.uid in resource.data.sellerIds);
-      allow update: if (isOwner()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
-        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status))
-        || (signedIn()
-          && request.auth.uid in resource.data.sellerIds
-          && get(/databases/$(database)/documents/sellerApplications/$(request.auth.uid)).data.status == "Approved"
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["sellerStatuses"])
-          && request.resource.data.sellerStatuses.diff(resource.data.sellerStatuses).affectedKeys().hasOnly([request.auth.uid])
-          && isValidOrderStatusTransition(resource.data.sellerStatuses[request.auth.uid], request.resource.data.sellerStatuses[request.auth.uid]));
+        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status);
       allow delete: if isOwner();
     }
 
+
+
+
+    match /sellerOrders/{sellerId}/orders/{orderId} {
+      allow read: if signedIn()
+        && request.auth.uid == sellerId
+        && get(/databases/$(database)/documents/sellerApplications/$(sellerId)).data.status == "Approved";
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          "orderId", "sellerId", "userId", "customerName", "phone",
+          "address", "items", "total", "status", "createdAt"
+        ])
+        && request.resource.data.orderId == orderId
+        && request.resource.data.sellerId == sellerId
+        && request.resource.data.userId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid
+        && sellerId in getAfter(/databases/$(database)/documents/orders/$(orderId)).data.sellerIds
+        && get(/databases/$(database)/documents/sellerApplications/$(sellerId)).data.status == "Approved"
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() > 0
+        && request.resource.data.phone.size() <= 30
+        && request.resource.data.address is string
+        && request.resource.data.address.size() > 0
+        && request.resource.data.address.size() <= 500
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 50
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.total <= 100000000
+        && request.resource.data.status == "Pending"
+        && request.resource.data.createdAt is timestamp;
+      allow update: if signedIn()
+        && request.auth.uid == sellerId
+        && get(/databases/$(database)/documents/sellerApplications/$(sellerId)).data.status == "Approved"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status);
+      allow delete: if false;
+    }
 
     match /users/{userId}/fcmTokens/{tokenId} {
       allow read: if signedIn() && request.auth.uid == userId;
