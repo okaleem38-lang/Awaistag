@@ -2348,6 +2348,7 @@ fun SellerCenterScreen() {
     var sellerProductsError by remember { mutableStateOf("") }
     var sellerStockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var sellerPriceDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var savingProductIds by remember { mutableStateOf(setOf<String>()) }
     var deletingProductId by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(user?.uid) {
@@ -2414,7 +2415,7 @@ fun SellerCenterScreen() {
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(shopName.ifBlank { "Your Nixero Shop" }, color = NixeroLime, fontWeight = FontWeight.Bold)
+                    Text(shopName.ifBlank { "Your Nexora Shop" }, color = NixeroLime, fontWeight = FontWeight.Bold)
                     Text("Application: $status", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Your products: ${sellerProducts.size}", color = Color.White)
                 }
@@ -2497,6 +2498,7 @@ fun SellerCenterScreen() {
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
+                                enabled = product.id !in savingProductIds,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     val price = (sellerPriceDrafts[product.id] ?: product.price.toString()).toDoubleOrNull()
@@ -2504,18 +2506,23 @@ fun SellerCenterScreen() {
                                     if (price == null || !price.isFinite() || price <= 0 || price > 100000000 || stock == null || stock !in 0..10000000) {
                                         feedback = "Valid price aur stock quantity enter karein."
                                     } else {
+                                        savingProductIds = savingProductIds + product.id
                                         db.collection("products").document(product.id)
                                             .update(mapOf("price" to price, "stock" to stock))
                                             .addOnSuccessListener {
+                                                savingProductIds = savingProductIds - product.id
                                                 sellerPriceDrafts = sellerPriceDrafts - product.id
                                                 sellerStockDrafts = sellerStockDrafts - product.id
                                                 feedback = "Price aur stock update ho gaye."
                                             }
-                                            .addOnFailureListener { feedback = "Update failed: ${it.localizedMessage}" }
+                                            .addOnFailureListener {
+                                                savingProductIds = savingProductIds - product.id
+                                                feedback = "Update failed: " + (it.localizedMessage ?: "Please try again.")
+                                            }
                                     }
                                 }
-                            ) { Text("Save changes") }
-                            TextButton(onClick = { deletingProductId = product.id }) { Text("Delete", color = Color.Red) }
+                            ) { Text(if (product.id in savingProductIds) "Saving..." else "Save changes") }
+                            TextButton(enabled = product.id !in savingProductIds, onClick = { deletingProductId = product.id }) { Text("Delete", color = Color.Red) }
                         }
                     }
                 }
@@ -2550,7 +2557,7 @@ fun SellerCenterScreen() {
                 ) { Text(if (submitting) "Submitting..." else "Apply to become a seller") }
             }
         }
-        item { if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("successfully") || feedback.contains("submit ho gayi")) DeepGreen else Color.Red, fontSize = 12.sp) }
+        item { if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("successfully") || feedback.contains("submitted") || feedback.contains("ho gaya")) DeepGreen else Color.Red, fontSize = 12.sp) }
     }
 }
 
@@ -2836,7 +2843,7 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
                                     Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
                                     Text("Rs. ${product.price}")
                                 }
-                                TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
+                                TextButton(onClick = { onAddCart(product) }, enabled = product.stock > 0 && !product.id.startsWith("demo-")) { Text(if (product.stock > 0 && !product.id.startsWith("demo-")) "Add to Cart" else "Unavailable") }
                                 IconButton(onClick = {
                                     db.collection("wishlists").document(user.uid).collection("items").document(product.id).delete()
                                         .addOnSuccessListener { status = "Item wishlist se remove ho gaya." }
@@ -2880,7 +2887,7 @@ fun CustomerProfileScreen() {
     LazyColumn(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("My Profile", fontSize = 25.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-            Text("Manage your Nixero customer details", color = NixeroMuted, fontSize = 12.sp)
+            Text("Manage your NEXORA customer details", color = NixeroMuted, fontSize = 12.sp)
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(62.dp).background(Color(0xFF7B35D7), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
@@ -2888,8 +2895,8 @@ fun CustomerProfileScreen() {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("NIXERO MEMBER", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                        Text(name.ifBlank { "Nixero Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("NEXORA MEMBER", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text(name.ifBlank { "NEXORA Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(user?.email ?: "Customer account", color = Color(0xFFE8DDF8), fontSize = 12.sp)
                     }
                 }
