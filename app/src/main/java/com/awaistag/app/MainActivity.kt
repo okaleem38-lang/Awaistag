@@ -844,6 +844,7 @@ fun ShoppingHome(
     var search by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf("Recommended") }
     var sortExpanded by remember { mutableStateOf(false) }
+    var availabilityFilter by remember { mutableStateOf("All") }
     var selectedProduct by remember { mutableStateOf<ShopProduct?>(null) }
     
     var wishlistFeedback by remember { mutableStateOf("") }
@@ -1874,7 +1875,10 @@ fun ShoppingHome(
                         (selectedCategory.isBlank() || it.category == selectedCategory) &&
                             (search.isBlank() ||
                                 it.name.contains(search.trim(), true) ||
-                                it.category.contains(search.trim(), true))
+                                it.category.contains(search.trim(), true)) &&
+                            (availabilityFilter == "All" ||
+                                (availabilityFilter == "Available" && !it.id.startsWith("demo-") && it.stock > 0) ||
+                                (availabilityFilter == "Not available" && (it.id.startsWith("demo-") || it.stock <= 0)))
                     }
                     val filtered = when (sortMode) {
                         "Price: Low to High" -> matchingProducts.sortedBy { it.price }
@@ -2018,6 +2022,16 @@ fun ShoppingHome(
                                 }
                             }
                             Text("Sort: " + sortMode, color = NixeroMuted, fontSize = 11.sp)
+                            Text("Availability", color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("All", "Available", "Not available").forEach { option ->
+                                    FilterChip(
+                                        selected = availabilityFilter == option,
+                                        onClick = { availabilityFilter = option },
+                                        label = { Text(option) }
+                                    )
+                                }
+                            }
                         }
 
                         if (filtered.isEmpty()) {
