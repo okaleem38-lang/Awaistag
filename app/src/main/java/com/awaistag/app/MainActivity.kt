@@ -1714,6 +1714,10 @@ fun ShoppingHome(
                                     checkoutMessage = "Please log in before placing your order."
                                 } else if (cart.isEmpty()) {
                                     checkoutMessage = "Your cart is empty."
+                                } else if (selectedCountry != "Pakistan") {
+                                    checkoutMessage = "Filhal delivery sirf Pakistan mein available hai. Please Pakistan select karein."
+                                } else if (selectedPaymentMethod != "Cash on Delivery") {
+                                    checkoutMessage = "Filhal sirf Cash on Delivery available hai."
                                 } else if (checkoutName.trim().length < 2 || checkoutName.trim().length > 80) {
                                     checkoutMessage = "Please enter a name between 2 and 80 characters."
                                 } else if (checkoutPhone.filter { it.isDigit() }.length !in 7..15) {
