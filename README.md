@@ -8,7 +8,8 @@ Android marketplace app built with Kotlin, Jetpack Compose and Firebase.
 - Email/password registration and sign-in, password reset, and configured Google sign-in.
 - Product catalogue with categories, search, sorting and availability filters.
 - Product detail pages with product photos where a listing supplies a valid image URL.
-- Cart and checkout with customer detail auto-fill, address validation and stock re-checks.
+- Cart and checkout with customer detail auto-fill, address validation, live-catalogue checks, stale-price checks, and stock re-checks before submission.
+- Customer cancellation requests for Pending/Confirmed orders and return/refund requests for Delivered orders, routed to the support inbox. These are requests for staff review and do not automatically change order status or issue refunds.
 - Cash on Delivery checkout for Pakistan only.
 - Customer profile and address book.
 - Order history and status tracking.
@@ -33,7 +34,7 @@ Android marketplace app built with Kotlin, Jetpack Compose and Firebase.
 
 GitHub Actions runs:
 - Cloud Functions JavaScript syntax validation (node --check functions/index.js).
-- Android unit-test task (gradle testDebugUnitTest).
+- Android unit-test task (gradle testDebugUnitTest), including checkout validation cases.
 - Debug APK build (gradle assembleDebug).
 - Release Android App Bundle build (gradle bundleRelease).
 
