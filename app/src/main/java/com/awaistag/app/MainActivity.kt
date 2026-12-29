@@ -861,6 +861,7 @@ fun ShoppingHome(
     var reviewedOrderIds by remember { mutableStateOf(setOf<String>()) }
     var reviewRatings by remember { mutableStateOf(mapOf<String, Int>()) }
     var reviewDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var reviewSubmittingIds by remember { mutableStateOf(setOf<String>()) }
     val localContext = LocalContext.current
     var orderLoadMessage by remember { mutableStateOf("") }
     var loadingOrders by remember { mutableStateOf(false) }
@@ -1868,8 +1869,9 @@ fun ShoppingHome(
                                                 OutlinedTextField(value = reviewDrafts[order.id] ?: "",
                                                     onValueChange = { reviewDrafts = reviewDrafts + (order.id to it.take(1000)) },
                                                     label = { Text("Write your review") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                                                Button(enabled = (reviewDrafts[order.id] ?: "").trim().length >= 3, onClick = {
+                                                Button(enabled = (reviewDrafts[order.id] ?: "").trim().length >= 3 && order.id !in reviewSubmittingIds, onClick = {
                                                     val uid = signedInUser?.uid ?: return@Button
+                                                    reviewSubmittingIds = reviewSubmittingIds + order.id
                                                     firestore.collection("reviews").document("${uid}_${order.id}").set(hashMapOf(
                                                         "userId" to uid, "orderId" to order.id,
                                                         "rating" to (reviewRatings[order.id] ?: 5),
@@ -1877,10 +1879,15 @@ fun ShoppingHome(
                                                         "items" to order.items.take(2000),
                                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                                     )).addOnSuccessListener {
-                                                        reviewedOrderIds = reviewedOrderIds + order.id
+                                                        reviewSubmittingIds = reviewSubmittingIds - order.id
+                                                         reviewDrafts = reviewDrafts - order.id
+                                                         reviewedOrderIds = reviewedOrderIds + order.id
                                                         expandedReview = false
-                                                    }.addOnFailureListener { orderLoadMessage = "Couldn't save your review: ${it.localizedMessage ?: "Please try again."}" }
-                                                }, modifier = Modifier.fillMaxWidth()) { Text("Submit review") }
+                                                    }.addOnFailureListener {
+                                                         reviewSubmittingIds = reviewSubmittingIds - order.id
+                                                         orderLoadMessage = "Couldn't save your review: " + (it.localizedMessage ?: "Please try again.")
+                                                     }
+                                                }, modifier = Modifier.fillMaxWidth()) { Text(if (order.id in reviewSubmittingIds) "Submitting..." else "Submit review") }
                                             }
                                         }
                                     }
@@ -2609,6 +2616,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
         } else {
             loadingMessages = true
             feedback = ""
+            messages = emptyList()
             val registration = db.collection("messages")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
@@ -2652,7 +2660,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             listOf(
-                Triple("Chats", Icons.Default.Chat, messages.count { it.sender == "support" }.coerceAtMost(99)),
+                Triple("Chats", Icons.Default.Chat, messages.size.coerceAtMost(99)),
                 Triple("Orders", Icons.Default.Inventory2, 0),
                 Triple("Alerts", Icons.Default.NotificationsActive, 0),
                 Triple("Promos", Icons.Default.Campaign, 0)
@@ -2729,11 +2737,11 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                             }
                         }
                         OutlinedTextField(
-                            value = draft, onValueChange = { draft = it.take(1000) },
+                            value = draft, onValueChange = { draft = it.take(1000); if (feedback.isNotBlank()) feedback = "" },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text("Message Nixero admin...") },
                             trailingIcon = {
-                                IconButton(enabled = !sending && draft.isNotBlank(), onClick = {
+                                IconButton(enabled = !sending && draft.trim().isNotEmpty(), onClick = {
                                     val textToSend = draft.trim()
                                     sending = true
                                     db.collection("messages").add(hashMapOf(
@@ -2750,7 +2758,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                                 }) { Icon(Icons.Default.Send, "Send", tint = DeepGreen) }
                             }
                         )
-                        Text(feedback, color = FreshGreen, fontSize = 12.sp)
+                        if (feedback.isNotBlank()) Text(feedback, color = if (feedback.contains("couldn't", true) || feedback.contains("load nahi", true)) Color.Red else FreshGreen, fontSize = 12.sp)
                     }
                 }
             }
