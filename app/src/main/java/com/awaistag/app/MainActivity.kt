@@ -2741,13 +2741,21 @@ fun CustomerProfileScreen() {
     var phone by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    var loadingProfile by remember { mutableStateOf(user != null) }
 
     LaunchedEffect(user?.uid) {
-        if (user != null) db.collection("customers").document(user.uid).get()
-            .addOnSuccessListener { doc ->
-                name = doc.getString("name") ?: user.displayName ?: ""
-                phone = doc.getString("phone") ?: ""
-            }
+        if (user != null) {
+            db.collection("customers").document(user.uid).get()
+                .addOnSuccessListener { doc ->
+                    name = doc.getString("name") ?: user.displayName ?: ""
+                    phone = doc.getString("phone") ?: ""
+                    loadingProfile = false
+                }
+                .addOnFailureListener {
+                    loadingProfile = false
+                    message = "Profile load nahi ho saka. Internet check karke dobara try karein."
+                }
+        } else loadingProfile = false
     }
 
     LazyColumn(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2770,21 +2778,34 @@ fun CustomerProfileScreen() {
         }
         item {
             Text("Personal information", color = DeepGreen, fontWeight = FontWeight.Bold)
-            OutlinedTextField(name, { name = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            if (user == null) Text("Profile manage karne ke liye pehle login karein.", color = NixeroMuted)
+            if (loadingProfile) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Loading profile...", color = NixeroMuted, fontSize = 12.sp)
+                }
+            }
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = user != null && !loadingProfile)
             OutlinedTextField(value = user?.email ?: "", onValueChange = {}, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), enabled = false, singleLine = true)
-            OutlinedTextField(phone, { phone = it }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
-            Button(enabled = user != null && !saving, onClick = {
-                if (name.trim().length < 2) message = "Name kam az kam 2 characters ka hona chahiye."
+            OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20) }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, enabled = user != null && !loadingProfile)
+            Button(enabled = user != null && !saving && !loadingProfile, onClick = {
+                if (name.trim().length !in 2..80) message = "Full name 2 se 80 characters ke darmiyan hona chahiye."
                 else {
                     saving = true
-                    db.collection("customers").document(user!!.uid).set(
-                        hashMapOf("name" to name.trim(), "email" to (user.email ?: ""), "phone" to phone.trim()),
+                    val currentUser = user!!
+                    db.collection("customers").document(currentUser.uid).set(
+                        hashMapOf("name" to name.trim(), "email" to (currentUser.email ?: ""), "phone" to phone.trim()),
                         com.google.firebase.firestore.SetOptions.merge()
-                    ).addOnSuccessListener { saving = false; message = "Your profile has been saved." }
-                        .addOnFailureListener { error -> saving = false; message = "Couldn't save your profile: ${error.localizedMessage ?: "Please try again later."}" }
+                    ).addOnSuccessListener {
+                        currentUser.updateProfile(com.google.firebase.auth.userProfileChangeRequest { displayName = name.trim() })
+                            .addOnCompleteListener { result ->
+                                saving = false
+                                message = if (result.isSuccessful) "Profile successfully save ho gaya." else "Details save ho gayin, lekin account display name update nahi hua."
+                            }
+                    }.addOnFailureListener { error -> saving = false; message = "Profile save nahi hua: ${error.localizedMessage ?: "Dobara try karein."}" }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving..." else "Save Profile") }
-            Text(message, color = FreshGreen)
+            if (message.isNotBlank()) Text(message, color = if (message.contains("nahi")) Color(0xFFB3261E) else FreshGreen)
         }
         item {
             Text("Orders, wishlist, address book, vouchers, payment details aur support Account tab mein milenge.", color = NixeroMuted, fontSize = 13.sp)
