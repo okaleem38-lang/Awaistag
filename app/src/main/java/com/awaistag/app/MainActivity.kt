@@ -785,7 +785,46 @@ fun ShoppingHome(
     val displayProducts = products
     val sampleCategories = listOf("Tech & Gadgets", "Fashion Studio", "Home & Decor", "Beauty & Care", "Daily Essentials", "Sports & Fitness", "Toys & Games", "Books & Stationery", "Auto Accessories", "Kids & Baby")
     val sampleNames = listOf("Smartphone • Sample", "Wireless Earbuds", "Smart Watch", "Phone Stand", "USB-C Cable", "Power Bank", "Everyday Backpack", "Casual T-Shirt", "Storage Organizer", "Desk Lamp", "Water Bottle", "Face Cleanser", "Hair Brush", "Yoga Mat", "Notebook Set", "Toy Building Blocks", "Car Phone Holder", "Lunch Box", "Running Cap", "LED Night Light", "Travel Pouch", "Bluetooth Speaker", "Kitchen Container", "Sunglasses", "Sports Bottle", "Pencil Case")
-    val homeSamples = remember { (1..250).map { index -> ShopProduct("demo-home-$index", sampleNames[(index - 1) % sampleNames.size] + " • Sample $index", 0.0, sampleCategories[(index - 1) % sampleCategories.size], 0, "") } }
+    val sampleImageUrls = listOf(
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900",
+        "https://images.unsplash.com/photo-1503602642458-232111445657?w=900",
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900",
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900",
+        "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=900",
+        "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900",
+        "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900",
+        "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900",
+        "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900",
+        "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=900",
+        "https://images.unsplash.com/photo-1556229010-6c3f2c9ca5f8?w=900",
+        "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=900",
+        "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=900",
+        "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900",
+        "https://images.unsplash.com/photo-1558877385-81a1d6f9c7f4?w=900",
+        "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900",
+        "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900",
+        "https://images.unsplash.com/photo-1544816155-12df9643f363?w=900",
+        "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=900",
+        "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=900",
+        "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=900",
+        "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900",
+        "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=900",
+        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900",
+        "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900",
+        "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=900"
+    )
+    val homeSamples = remember {
+        (1..250).map { index ->
+            ShopProduct(
+                "demo-home-$index",
+                sampleNames[(index - 1) % sampleNames.size] + " • Sample $index",
+                0.0,
+                sampleCategories[(index - 1) % sampleCategories.size],
+                0,
+                sampleImageUrls[(index - 1) % sampleImageUrls.size]
+            )
+        }
+    }
 
     var selectedCountry by remember { mutableStateOf(initialCountry) }
     var countryMenuExpanded by remember { mutableStateOf(false) }
@@ -1102,7 +1141,7 @@ fun ShoppingHome(
                                             ) {
                                                 Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                     AsyncImage(
-                                                        model = categoryImageUrl(sample.category),
+                                                        model = sample.imageUrl,
                                                         contentDescription = sample.name,
                                                         modifier = Modifier.fillMaxWidth().height(112.dp).background(Color(0xFF1D0732), RoundedCornerShape(10.dp)),
                                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
