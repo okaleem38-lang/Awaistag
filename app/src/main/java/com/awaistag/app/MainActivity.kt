@@ -64,8 +64,11 @@ data class ShopProduct(
     val category: String,
     val stock: Int = 999,
     val imageUrl: String = "",
-    val source: String = ""
+    val source: String = "",
+    val sellerId: String = ""
 )
+
+data class SellerOrder(val id: String, val customerName: String, val phone: String, val address: String, val itemsSummary: String, val total: String, val status: String)
 
 data class AdminOrder(
     val id: String,
@@ -278,7 +281,8 @@ fun NixeroApp() {
                             category = category,
                             stock = (document.getLong("stock") ?: 0L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                             imageUrl = document.getString("imageUrl") ?: "",
-                            source = document.getString("source") ?: ""
+                            source = document.getString("source") ?: "",
+                            sellerId = document.getString("sellerId") ?: ""
                         )
                     }
                 }
@@ -1760,7 +1764,8 @@ fun ShoppingHome(
                                             "name" to product.name,
                                             "price" to product.price,
                                             "category" to product.category,
-                                            "quantity" to cart.count { it.id == product.id }
+                                            "quantity" to cart.count { it.id == product.id },
+                                            "sellerId" to product.sellerId
                                         )
                                     }
                                     val orderData = hashMapOf<String, Any>(
@@ -1775,6 +1780,8 @@ fun ShoppingHome(
                                         "phone" to checkoutPhone.trim(),
                                         "address" to checkoutAddress.trim(),
                                         "items" to itemData,
+                                        "sellerIds" to itemData.mapNotNull { it["sellerId"] as? String }.filter { it.isNotBlank() }.distinct(),
+                                        "sellerStatuses" to itemData.mapNotNull { it["sellerId"] as? String }.filter { it.isNotBlank() }.distinct().associateWith { "Pending" },
                                         "total" to cart.sumOf { it.price },
                                         "deliveryAddress" to checkoutAddress.trim(),
                                         "status" to "Pending",
@@ -2402,6 +2409,9 @@ fun SellerCenterScreen() {
     var productStock by remember { mutableStateOf("10") }
     var productImageUrl by remember { mutableStateOf("") }
     var sellerProducts by remember { mutableStateOf(listOf<ShopProduct>()) }
+    var sellerOrders by remember { mutableStateOf(listOf<SellerOrder>()) }
+    var sellerOrdersError by remember { mutableStateOf("") }
+    var sellerOrderActionIds by remember { mutableStateOf(setOf<String>()) }
     var sellerProductsLoading by remember { mutableStateOf(user != null) }
     var sellerProductsError by remember { mutableStateOf("") }
     var sellerStockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
@@ -2424,6 +2434,21 @@ fun SellerCenterScreen() {
                         description = snapshot.getString("description") ?: description
                     }
                 }
+            val ordersListener = db.collection("orders").whereArrayContains("sellerIds", uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) sellerOrdersError = "Orders load nahi ho sake. Please check connection and Firestore rules."
+                    else if (snapshot != null) {
+                        sellerOrdersError = ""
+                        sellerOrders = snapshot.documents.map { doc ->
+                            val ownItems = (doc.get("items") as? List<*>)?.mapNotNull { raw ->
+                                val item = raw as? Map<*, *> ?: return@mapNotNull null
+                                if (item["sellerId"] != uid) return@mapNotNull null
+                                "${item["name"] ?: "Product"} × ${item["quantity"] ?: 1}"
+                            }.orEmpty()
+                            SellerOrder(doc.id, doc.getString("customerName") ?: "Customer", doc.getString("phone") ?: "", doc.getString("address") ?: "", ownItems.joinToString(", "), doc.get("total")?.toString() ?: "0", (doc.get("sellerStatuses") as? Map<*, *>)?.get(uid)?.toString() ?: "Pending")
+                        }.sortedByDescending { it.id }
+                    }
+                }
             val productsListener = db.collection("products").whereEqualTo("sellerId", uid)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
@@ -2440,7 +2465,7 @@ fun SellerCenterScreen() {
                         sellerProductsLoading = false
                     }
                 }
-            onDispose { appListener.remove(); productsListener.remove() }
+            onDispose { appListener.remove(); productsListener.remove(); ordersListener.remove() }
         }
     }
 
@@ -2476,10 +2501,46 @@ fun SellerCenterScreen() {
                     Text(shopName.ifBlank { "Your Nexora Shop" }, color = NixeroLime, fontWeight = FontWeight.Bold)
                     Text("Application: $status", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Your products: ${sellerProducts.size}", color = Color.White)
+            Text("Your orders: ${sellerOrders.size}", color = Color.White)
                 }
             }
         }
         if (status == "Approved") {
+            item {
+                Text("My Orders", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                if (sellerOrdersError.isNotBlank()) Text(sellerOrdersError, color = Color.Red, fontSize = 12.sp)
+                if (sellerOrders.isEmpty() && sellerOrdersError.isBlank()) Text("Abhi aap ke products ka koi order nahi hai.", color = NixeroMuted, fontSize = 12.sp)
+            }
+            items(sellerOrders, key = { "seller-order-${it.id}" }) { order ->
+                val nextStatuses = when (order.status) {
+                    "Pending" -> listOf("Confirmed", "Cancelled")
+                    "Confirmed" -> listOf("Processing", "Cancelled")
+                    "Processing" -> listOf("Shipped", "Cancelled")
+                    "Shipped" -> listOf("Out for Delivery")
+                    "Out for Delivery" -> listOf("Delivered")
+                    else -> emptyList()
+                }
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("Order #${order.id.takeLast(8)}", color = DeepGreen, fontWeight = FontWeight.Bold)
+                        Text(order.itemsSummary, color = NixeroMuted, fontSize = 12.sp)
+                        Text("Customer: ${order.customerName} · ${order.phone}", color = Color.DarkGray, fontSize = 12.sp)
+                        Text("Delivery: ${order.address}", color = Color.DarkGray, fontSize = 12.sp)
+                        Text("Order total: Rs. ${order.total} · Your status: ${order.status}", color = DeepGreen, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        if (nextStatuses.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            nextStatuses.forEach { next ->
+                                OutlinedButton(enabled = order.id !in sellerOrderActionIds, modifier = Modifier.weight(1f), onClick = {
+                                    val uid = user?.uid ?: return@OutlinedButton
+                                    sellerOrderActionIds = sellerOrderActionIds + order.id
+                                    db.collection("orders").document(order.id).update("sellerStatuses.${uid}", next)
+                                        .addOnSuccessListener { sellerOrderActionIds = sellerOrderActionIds - order.id; feedback = "Order status updated to $next." }
+                                        .addOnFailureListener { sellerOrderActionIds = sellerOrderActionIds - order.id; feedback = "Order update failed: ${it.localizedMessage ?: "Please try again."}" }
+                                }) { Text(next) }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 Text("Add New Product", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 OutlinedTextField(productName, { productName = it.take(100) }, label = { Text("Product name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
