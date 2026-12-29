@@ -876,7 +876,7 @@ fun ShoppingHome(
 
     val displayProducts = products
     val sampleCategories = listOf("Tech & Gadgets", "Fashion Studio", "Home & Decor", "Beauty & Care", "Daily Essentials", "Sports & Fitness", "Toys & Games", "Books & Stationery", "Auto Accessories", "Kids & Baby")
-    val sampleNames = listOf("Wireless Earbuds", "Smart Watch", "Phone Stand", "USB-C Cable", "Power Bank", "Everyday Backpack", "Casual T-Shirt", "Storage Organizer", "Desk Lamp", "Water Bottle", "Face Cleanser", "Hair Brush", "Yoga Mat", "Notebook Set", "Toy Building Blocks", "Car Phone Holder", "Lunch Box", "Running Cap", "LED Night Light", "Travel Pouch", "Bluetooth Speaker", "Kitchen Container", "Sunglasses", "Sports Bottle", "Pencil Case")
+    val sampleNames = listOf("Smartphone • Sample", "Wireless Earbuds", "Smart Watch", "Phone Stand", "USB-C Cable", "Power Bank", "Everyday Backpack", "Casual T-Shirt", "Storage Organizer", "Desk Lamp", "Water Bottle", "Face Cleanser", "Hair Brush", "Yoga Mat", "Notebook Set", "Toy Building Blocks", "Car Phone Holder", "Lunch Box", "Running Cap", "LED Night Light", "Travel Pouch", "Bluetooth Speaker", "Kitchen Container", "Sunglasses", "Sports Bottle", "Pencil Case")
     val homeSamples = remember { (1..250).map { index -> ShopProduct("demo-home-$index", sampleNames[(index - 1) % sampleNames.size] + " • Sample $index", 0.0, sampleCategories[(index - 1) % sampleCategories.size], 0, "") } }
 
     var selectedCountry by remember { mutableStateOf(initialCountry) }
@@ -1102,15 +1102,17 @@ fun ShoppingHome(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NEXORA PICKS", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-                            Text("Big Saving.\nBig Happiness.", color = Color.White, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Discover 250+ sample products and more", color = Color(0xFFE3D4FF), fontSize = 11.sp)
+                            Text("NEXORA MARKET", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                            Text("Shop Smart.\nLive Better.", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Explore 250+ demo products across categories", color = Color(0xFFE3D4FF), fontSize = 11.sp)
+                            Spacer(Modifier.height(5.dp))
+                            Text("Preview catalogue • Sample items only", color = NixeroLime, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Button(
                             onClick = { onTab("Categories") },
                             colors = ButtonDefaults.buttonColors(containerColor = NixeroLime, contentColor = DeepGreen),
                             shape = RoundedCornerShape(14.dp)
-                        ) { Text("Shop now") }
+                        ) { Text("Explore") }
                     }
                 }
                 Card(
@@ -1180,7 +1182,7 @@ fun ShoppingHome(
                                     }
                                 }
                                 Divider(color = LightGreen)
-                                Text("250+ SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("HOT PICKS • SAMPLE PREVIEW", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                                 Text("Preview only • Har item NOT AVAILABLE hai", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 homeSamples.chunked(2).forEach { pair ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
