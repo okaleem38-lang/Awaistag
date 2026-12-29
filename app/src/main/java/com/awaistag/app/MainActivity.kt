@@ -2561,15 +2561,22 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
     var messages by remember { mutableStateOf(listOf<SupportMessage>()) }
     var feedback by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var loadingMessages by remember { mutableStateOf(user != null) }
     var selectedSection by remember { mutableStateOf("Promos") }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
-        if (uid == null) onDispose { } else {
+        if (uid == null) {
+            loadingMessages = false
+            onDispose { }
+        } else {
+            loadingMessages = true
+            feedback = ""
             val registration = db.collection("messages")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) feedback = "Unable to load messages. Please check your connection and try again."
+                    loadingMessages = false
+                    if (error != null) feedback = "Messages load nahi huay. Internet aur Firebase rules check karein."
                     else if (snapshot != null) {
                         messages = snapshot.documents.map { doc ->
                             SupportMessage(
@@ -2581,6 +2588,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                                 createdAt = doc.getTimestamp("createdAt")?.toDate()?.toString() ?: ""
                             )
                         }.sortedBy { it.createdAt }
+                        feedback = ""
                     }
                 }
             onDispose { registration.remove() }
@@ -2663,7 +2671,15 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                 } else {
                     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
                         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            if (messages.isEmpty()) item { Text("No chats yet. Send your first message to Nixero Support.", color = NixeroMuted, fontSize = 13.sp) }
+                            if (loadingMessages) item {
+                                Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Loading messages...", color = NixeroMuted, fontSize = 12.sp)
+                                }
+                            } else if (feedback.startsWith("Messages load")) item {
+                                Text(feedback, color = Color.Red, fontSize = 12.sp)
+                            } else if (messages.isEmpty()) item { Text("No chats yet. Send your first message to Nixero Support.", color = NixeroMuted, fontSize = 13.sp) }
                             items(messages) { message ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
                                     Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
@@ -2676,7 +2692,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                             }
                         }
                         OutlinedTextField(
-                            value = draft, onValueChange = { draft = it },
+                            value = draft, onValueChange = { draft = it.take(1000) },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text("Message Nixero admin...") },
                             trailingIcon = {
