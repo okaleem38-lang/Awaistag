@@ -1049,15 +1049,15 @@ fun ShoppingHome(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NEXORA MARKET", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                            Text("Shop Smart.\nLive Better.", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Explore 250+ demo products across categories", color = Color(0xFFE3D4FF), fontSize = 11.sp)
+                            Text("NEXORA MARKET", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                            Text("Discover Your\nNext Favourite.", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("250 photo samples across popular categories", color = Color(0xFFE3D4FF), fontSize = 11.sp)
                             Spacer(Modifier.height(5.dp))
                             Text("Preview catalogue • Sample items only", color = NixeroLime, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Button(
                             onClick = { onTab("Categories") },
-                            colors = ButtonDefaults.buttonColors(containerColor = NixeroLime, contentColor = DeepGreen),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE040FF), contentColor = Color.White),
                             shape = RoundedCornerShape(14.dp)
                         ) { Text("Explore") }
                     }
@@ -1078,11 +1078,12 @@ fun ShoppingHome(
                                     Card(
                                         Modifier.weight(1f).clickable { onCategory(category.name) },
                                         shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8B2BC2))
                                     ) {
-                                        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Icon(category.icon, null, tint = DeepGreen, modifier = Modifier.size(23.dp))
-                                            Text(category.name.substringBefore(" "), color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        Column(Modifier.fillMaxWidth().padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                            Text(category.name.substringBefore(" "), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                         }
                                     }
                                 }
@@ -1129,7 +1130,7 @@ fun ShoppingHome(
                                     }
                                 }
                                 Divider(color = LightGreen)
-                                Text("HOT PICKS • 250 SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("HOT PICKS • 250 SAMPLE PRODUCTS", color = Color(0xFF7B19B5), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                                 Text("Demo catalogue only • Sample items order nahi kiye ja sakte", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 homeSamples.chunked(2).forEach { pair ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -2113,7 +2114,8 @@ fun NixeroMallScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = DeepGreen)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB000F5))
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
