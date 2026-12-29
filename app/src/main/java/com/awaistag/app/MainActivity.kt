@@ -2337,8 +2337,11 @@ fun SellerCenterScreen() {
     var productStock by remember { mutableStateOf("10") }
     var productImageUrl by remember { mutableStateOf("") }
     var sellerProducts by remember { mutableStateOf(listOf<ShopProduct>()) }
+    var sellerProductsLoading by remember { mutableStateOf(user != null) }
+    var sellerProductsError by remember { mutableStateOf("") }
     var sellerStockDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     var sellerPriceDrafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var deletingProductId by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
@@ -2357,16 +2360,40 @@ fun SellerCenterScreen() {
                 }
             val productsListener = db.collection("products").whereEqualTo("sellerId", uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error == null && snapshot != null) {
+                    if (error != null) {
+                        sellerProductsError = "Products load nahi ho sake. Connection check karke dobara try karein."
+                        sellerProductsLoading = false
+                    } else if (snapshot != null) {
+                        sellerProductsError = ""
                         sellerProducts = snapshot.documents.mapNotNull { doc ->
                             val name = doc.getString("name") ?: return@mapNotNull null
-                            val price = (doc.get("price") as? Number)?.toDouble() ?: return@mapNotNull null
-                            ShopProduct(doc.id, name, price, doc.getString("category") ?: "", (doc.getLong("stock") ?: 0L).toInt(), doc.getString("imageUrl") ?: "")
+                            val price = (doc.get("price") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return@mapNotNull null
+                            val stock = (doc.getLong("stock") ?: 0L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                            ShopProduct(doc.id, name, price, doc.getString("category") ?: "", stock, doc.getString("imageUrl") ?: "")
                         }
+                        sellerProductsLoading = false
                     }
                 }
             onDispose { appListener.remove(); productsListener.remove() }
         }
+    }
+
+    if (deletingProductId != null) {
+        AlertDialog(
+            onDismissRequest = { deletingProductId = null },
+            title = { Text("Delete product?") },
+            text = { Text("This product will be removed from your shop. This action cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = deletingProductId ?: return@TextButton
+                    deletingProductId = null
+                    db.collection("products").document(id).delete()
+                        .addOnSuccessListener { feedback = "Product delete ho gaya." }
+                        .addOnFailureListener { feedback = "Delete failed: " + (it.localizedMessage ?: "Please try again.") }
+                }) { Text("Delete", color = Color.Red) }
+            },
+            dismissButton = { TextButton(onClick = { deletingProductId = null }) { Text("Cancel") } }
+        )
     }
 
     LazyColumn(
@@ -2374,7 +2401,7 @@ fun SellerCenterScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("NIXERO SELLER CENTER", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Text("NEXORA SELLER CENTER", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
             Text("Manage your shop and products.", color = NixeroMuted)
         }
         item {
@@ -2401,12 +2428,15 @@ fun SellerCenterScreen() {
                         val price = productPrice.toDoubleOrNull()
                         val stock = productStock.toIntOrNull()
                         if (user == null) feedback = "Please login."
-                        else if (productName.trim().length < 2 || price == null || !price.isFinite() || price <= 0 || stock == null || productCategory.trim().length < 2) {
-                            feedback = "Please enter a product name, valid price, category, and stock quantity."
+                        else if (productName.trim().length !in 2..100 || price == null || !price.isFinite() || price <= 0.0 || price > 100000000.0 || stock == null || stock !in 0..10000000 || productCategory.trim().length !in 2..80) {
+                            feedback = "Name (2–100), category (2–80), valid price and stock (0–10,000,000) enter karein."
                         } else {
-                            submitting = true
                             val image = productImageUrl.trim()
-                            if (image.isNotEmpty() && !image.startsWith("https://")) { feedback = "Image URL https:// se start hona chahiye."; return@Button }
+                            if (image.length > 1000 || (image.isNotEmpty() && (!image.startsWith("https://", true) || android.net.Uri.parse(image).host.isNullOrBlank()))) {
+                                feedback = "Image URL valid HTTPS link hona chahiye (maximum 1000 characters)."
+                                return@Button
+                            }
+                            submitting = true
                             val data = hashMapOf<String, Any>(
                                 "name" to productName.trim(), "price" to price,
                                 "category" to productCategory.trim(), "stock" to stock,
@@ -2427,7 +2457,14 @@ fun SellerCenterScreen() {
             item {
                 Text("My Products", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 19.sp)
             }
-            items(sellerProducts) { product ->
+            if (sellerProductsLoading) {
+                item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp); Text("Loading your products...", color = NixeroMuted) } }
+            } else if (sellerProductsError.isNotBlank()) {
+                item { Text(sellerProductsError, color = Color.Red, fontSize = 12.sp) }
+            } else if (sellerProducts.isEmpty()) {
+                item { Text("Abhi aap ne koi product add nahi kiya.", color = NixeroMuted, fontSize = 13.sp) }
+            }
+            items(sellerProducts, key = { it.id }) { product ->
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (product.imageUrl.isNotBlank()) {
@@ -2471,11 +2508,7 @@ fun SellerCenterScreen() {
                                     }
                                 }
                             ) { Text("Save changes") }
-                            TextButton(onClick = {
-                                db.collection("products").document(product.id).delete()
-                                    .addOnSuccessListener { feedback = "Product delete ho gaya." }
-                                    .addOnFailureListener { feedback = "Delete failed: ${it.localizedMessage}" }
-                            }) { Text("Delete", color = Color.Red) }
+                            TextButton(onClick = { deletingProductId = product.id }) { Text("Delete", color = Color.Red) }
                         }
                     }
                 }
@@ -3283,11 +3316,17 @@ fun OwnerDashboard(
                                 Text(order.customerName + " • " + order.phone)
                                 Text(order.address, fontSize = 12.sp)
                                 Text("Payment: " + order.paymentMethod + " • " + order.status, color = FreshGreen, fontSize = 12.sp)
-                                Row {
-                                    TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
-                                    TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
-                                    TextButton(onClick = { onUpdateOrder(order, "Out for Delivery") }) { Text("Out for Delivery") }
-                                    TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    when (order.status) {
+                                        "Pending" -> TextButton(onClick = { onUpdateOrder(order, "Confirmed") }) { Text("Confirm") }
+                                        "Confirmed" -> TextButton(onClick = { onUpdateOrder(order, "Processing") }) { Text("Process") }
+                                        "Processing" -> TextButton(onClick = { onUpdateOrder(order, "Shipped") }) { Text("Ship") }
+                                        "Shipped" -> TextButton(onClick = { onUpdateOrder(order, "Out for Delivery") }) { Text("Out for delivery") }
+                                        "Out for Delivery" -> TextButton(onClick = { onUpdateOrder(order, "Delivered") }) { Text("Delivered") }
+                                    }
+                                    if (order.status in listOf("Pending", "Confirmed", "Processing")) {
+                                        TextButton(onClick = { onUpdateOrder(order, "Cancelled") }) { Text("Cancel", color = Color.Red) }
+                                    }
                                 }
                             }
                         }
