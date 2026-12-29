@@ -65,15 +65,6 @@ data class ShopProduct(
     val imageUrl: String = ""
 )
 
-private data class DarazExternalListing(
-    val name: String,
-    val price: Int?,
-    val category: String,
-    val source: String = "Daraz",
-    val sourceUrl: String = "https://www.daraz.pk/"
-)
-
-
 data class AdminOrder(
     val id: String,
     val customerName: String,
@@ -2063,80 +2054,6 @@ fun NixeroMallScreen(
     onOpenProduct: (ShopProduct) -> Unit,
     onAddCart: (ShopProduct) -> Unit
 ) {
-    val context = LocalContext.current
-    // Snapshot examples from public Daraz listings. Prices are indicative; stock is not verified.
-    val darazListings = listOf(
-        // Daraz and other Pakistani-platform discovery examples plus Amazon research picks.
-        DarazExternalListing("Mobile Phone Stand / Retractable Holder", 261, "Tech & Gadgets"),
-        DarazExternalListing("Lenovo HEO5X Bluetooth Neckband", 320, "Tech & Gadgets"),
-        DarazExternalListing("M10 Wireless Bluetooth Earbuds", 599, "Tech & Gadgets"),
-        DarazExternalListing("120W Type-C Data Cable", 299, "Tech & Gadgets"),
-        DarazExternalListing("Portable Air Humidifier", 464, "Home & Decor"),
-        DarazExternalListing("Foldable 24-Cell Storage Organizer", 224, "Home & Decor"),
-        DarazExternalListing("Microwave Oven Dust Cover", 349, "Home & Decor"),
-        DarazExternalListing("Laptop Multi-Pocket Backpack", 399, "Fashion Studio"),
-        DarazExternalListing("Men's Slim Bifold Wallet", 259, "Fashion Studio"),
-        DarazExternalListing("Unisex Winter Wool Beanie", 379, "Fashion Studio"),
-        // Additional discovery picks based on the main categories of Pakistani shopping platforms.
-        // Prices are intentionally not guessed; shoppers must verify the current seller price.
-        DarazExternalListing("Android Smartphone", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
-        DarazExternalListing("Wireless Smart Watch", null, "Tech & Gadgets", "Telemart", "https://www.telemart.pk/"),
-        DarazExternalListing("Laptop Wireless Mouse", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
-        DarazExternalListing("Kitchen Storage Containers", null, "Home & Decor", "Daraz", "https://www.daraz.pk/"),
-        DarazExternalListing("Bed Sheet Set", null, "Home & Decor", "Daraz", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Everyday Handbag", null, "Fashion Studio", "Daraz", "https://www.daraz.pk/"),
-        DarazExternalListing("Skincare Face Cleanser", null, "Beauty & Care", "Bagallery", "https://www.bagallery.com/"),
-        DarazExternalListing("Daily Grocery Essentials", null, "Daily Essentials", "Naheed", "https://www.naheed.pk/"),
-        // Amazon product ideas researched from Amazon's own 2026 product-trend guidance.
-        // These are discovery-only until exact listing, local delivery, price and stock are verified.
-        DarazExternalListing("Insulated Stainless-Steel Tumbler", null, "Home & Decor", "Amazon US", "https://www.amazon.com/"),
-        DarazExternalListing("USB-C Wall Charger", null, "Tech & Gadgets", "Amazon UK", "https://www.amazon.co.uk/"),
-        DarazExternalListing("Smartphone Screen Protector", null, "Tech & Gadgets", "Amazon India", "https://www.amazon.in/"),
-        DarazExternalListing("Wireless Earbuds", null, "Tech & Gadgets", "Amazon Germany", "https://www.amazon.de/"),
-        DarazExternalListing("Reusable Water Bottle", null, "Daily Essentials", "Amazon France", "https://www.amazon.fr/"),
-        DarazExternalListing("Digital Writing Tablet", null, "Books & Stationery", "Amazon US", "https://www.amazon.com/"),
-        DarazExternalListing("Pencil Case Organizer", null, "Books & Stationery", "Amazon India", "https://www.amazon.in/"),
-        DarazExternalListing("Under-Cabinet LED Lights", null, "Home & Decor", "Amazon UK", "https://www.amazon.co.uk/"),
-        // Discovery suggestions only; seller price and stock still need verification.
-        DarazExternalListing("Bluetooth Speaker", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Power Bank 20000mAh", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
-        DarazExternalListing("Mechanical Keyboard", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
-        DarazExternalListing("Cotton Cushion Covers", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("LED Desk Lamp", null, "Home & Decor", "Telemart", "https://www.telemart.pk/"),
-        DarazExternalListing("Women's Casual Sneakers", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Men's Casual T-Shirt", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Hair Care Shampoo", null, "Beauty & Care", "Bagallery", "https://www.bagallery.com/"),
-        DarazExternalListing("Yoga Mat", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("School Backpack", null, "Kids & Baby", "Daraz Pakistan", "https://www.daraz.pk/"),
-        // Additional real-world product types for seller discovery; not stock-confirmed or directly purchasable.
-        DarazExternalListing("USB-C Fast Charger 30W", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Bluetooth Over-Ear Headphones", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Smart Watch", null, "Tech & Gadgets", "PriceOye", "https://priceoye.pk/"),
-        DarazExternalListing("Wireless Mouse", null, "Tech & Gadgets", "iShopping", "https://www.ishopping.pk/"),
-        DarazExternalListing("Portable Mini Power Bank", null, "Tech & Gadgets", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Casual Kurti", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Crossbody Handbag", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Everyday Flats", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Printed Scarf", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Women's Unstitched Suit", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Boys Pullover Hoodie", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Boys Puffer Jacket", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Boys Casual Jeans", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Boys Graphic T-Shirt", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Boys Sports Tracksuit", null, "Fashion Studio", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Training Boxing Gloves", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Punching Bag", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Mouthguard for Sports", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Hand Wraps for Boxing", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Training Skipping Rope", null, "Sports & Fitness", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Non-Stick Frying Pan", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Stainless Steel Cooking Pot Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Kitchen Knife and Utensil Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Food Storage Container Set", null, "Home & Decor", "Daraz Pakistan", "https://www.daraz.pk/"),
-        DarazExternalListing("Electric Hand Blender", null, "Home & Decor", "Telemart", "https://www.telemart.pk/")
-    ).filterNot { external ->
-        products.any { it.name.trim().equals(external.name.trim(), ignoreCase = true) }
-    }
     val brandCollections = listOf(
         "Nixero Tech" to "Tech & Gadgets",
         "Nixero Style" to "Fashion Studio",
@@ -2244,58 +2161,7 @@ fun NixeroMallScreen(
             }
         }
 
-        item {
-            Text("Explore Marketplace Picks", color = Color(0xFF21172B), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Amazon trend research + Pakistani marketplace discovery • prices and stock not verified", color = NixeroMuted, fontSize = 11.sp)
-            Text("Yeh external discovery cards hain, Nixero inventory nahi. Current price aur stock source platform par check karein; verified price ke baghair 2% add nahi kiya.", color = NixeroMuted, fontSize = 11.sp)
-        }
-        items(darazListings.chunked(2)) { rowListings ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowListings.forEach { listing ->
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(13.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(
-                                Modifier.fillMaxWidth().height(88.dp).background(LightGreen, RoundedCornerShape(9.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.OpenInNew, null, tint = DeepGreen, modifier = Modifier.size(34.dp))
-                            }
-                            Text(listing.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
-                            Text(listing.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
-                            Text("Source: ${listing.source}", color = NixeroMuted, fontSize = 10.sp)
-                            if (listing.price != null) {
-                                val betterPrice = listing.price * 1.02
-                                Text("Original: Rs. ${listing.price}", color = NixeroMuted, fontSize = 12.sp)
-                                Text("Behtar: Rs. ${"%.2f".format(betterPrice)}", color = Color(0xFFD4145A), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-                                Text("2% commission included", color = FreshGreen, fontSize = 10.sp)
-                            } else {
-                                Text("Original: platform par check karein", color = NixeroMuted, fontSize = 11.sp)
-                                Text("Behtar: verified price ke baad", color = DeepGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            Text("Availability: platform par check karein", color = NixeroMuted, fontSize = 10.sp)
-                            OutlinedButton(
-                                onClick = {
-                                    val query = java.net.URLEncoder.encode(listing.name, "UTF-8")
-                                    val url = when {
-                                        listing.source.startsWith("Amazon") -> "${listing.sourceUrl.trimEnd('/')}/s?k=$query"
-                                        listing.source == "Daraz" && listing.price != null -> "https://www.daraz.pk/catalog/?q=$query"
-                                        else -> listing.sourceUrl
-                                    }
-                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp)
-                            ) { Text("View on ${listing.source.substringBefore(" ")}", fontSize = 10.sp) }
-                        }
-                    }
-                }
-                if (rowListings.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+
 
     }
 }
