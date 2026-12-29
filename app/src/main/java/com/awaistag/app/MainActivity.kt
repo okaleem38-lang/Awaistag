@@ -2939,17 +2939,24 @@ fun CustomerVouchersScreen() {
     val context = LocalContext.current
     var vouchers by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var message by remember { mutableStateOf("") }
+    var loadingOffers by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableStateOf("Vouchers") }
     val inviteCode = user?.uid?.take(8)?.uppercase() ?: "LOGIN-TO-GET-CODE"
 
     DisposableEffect(Unit) {
+        loadingOffers = true
         val registration = db.collection("offers").addSnapshotListener { snapshot, error ->
-            if (error != null) message = "Unable to load offers. Please try again later."
-            else if (snapshot != null) vouchers = snapshot.documents.map { doc ->
-                val title = doc.getString("title") ?: doc.getString("name") ?: "Nixero Offer"
-                val code = doc.getString("code") ?: ""
-                val detail = doc.getString("description") ?: doc.getString("discount") ?: "Special Nixero offer"
-                Triple(title, code, detail)
+            loadingOffers = false
+            if (error != null) {
+                message = "Offers load nahi huay. Internet aur Firebase rules check karein."
+            } else if (snapshot != null) {
+                vouchers = snapshot.documents.map { doc ->
+                    val title = doc.getString("title") ?: doc.getString("name") ?: "Nixero Offer"
+                    val code = doc.getString("code") ?: ""
+                    val detail = doc.getString("description") ?: doc.getString("discount") ?: "Offer details seller se confirm karein."
+                    Triple(title, code, detail)
+                }
+                message = ""
             }
         }
         onDispose { registration.remove() }
@@ -2957,9 +2964,9 @@ fun CustomerVouchersScreen() {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F3FF))) {
         Column(Modifier.fillMaxWidth().background(DeepGreen).padding(horizontal = 18.dp, vertical = 20.dp)) {
-            Text("NIXERO REWARDS", color = NixeroLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-            Text("Vouchers & Coins", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Save more on your everyday shopping", color = Color(0xFFE8DDF8), fontSize = 12.sp)
+            Text("NEXORA REWARDS", color = NixeroLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+            Text("Vouchers & Rewards", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Available offers and referral information", color = Color(0xFFE8DDF8), fontSize = 12.sp)
         }
         Row(Modifier.fillMaxWidth().background(Color.White).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Vouchers", "Invite & Win").forEach { tab ->
@@ -2971,13 +2978,21 @@ fun CustomerVouchersScreen() {
             LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Text("Available vouchers", color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Apply your voucher code at checkout.", color = NixeroMuted, fontSize = 12.sp)
+                    Text("Voucher codes are displayed here; checkout redemption is not enabled yet.", color = NixeroMuted, fontSize = 12.sp)
                 }
-                if (vouchers.isEmpty()) item {
+                if (loadingOffers) item {
+                    Row(Modifier.fillMaxWidth().padding(22.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Loading offers...", color = NixeroMuted)
+                    }
+                } else if (message.isNotBlank()) item {
+                    Text(message, color = Color.Red, fontSize = 12.sp)
+                } else if (vouchers.isEmpty()) item {
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.LocalOffer, null, tint = FreshGreen, modifier = Modifier.size(38.dp))
-                            Text(if (message.isBlank()) "There are no active vouchers right now." else message, color = NixeroMuted)
+                            Text("There are no active vouchers right now.", color = NixeroMuted)
                         }
                     }
                 }
@@ -3003,7 +3018,7 @@ fun CustomerVouchersScreen() {
                         }
                     }
                 }
-                if (message.isNotBlank()) item { Text(message, color = FreshGreen, fontSize = 12.sp) }
+                if (message.isNotBlank() && !loadingOffers) item { Text(message, color = NixeroMuted, fontSize = 12.sp) }
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -3011,9 +3026,8 @@ fun CustomerVouchersScreen() {
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Icon(Icons.Default.CardGiftcard, null, tint = NixeroLime, modifier = Modifier.size(46.dp))
-                            Text("INVITE FRIENDS & WIN", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("Share your invite code to receive the 50% bonus coin offer on eligible referrals.", color = Color(0xFFE8DDF8), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text("50% BONUS COINS", color = DeepGreen, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.background(NixeroLime, RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
+                            Text("INVITE FRIENDS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Share your invite code. Referral tracking and rewards are not active yet.", color = Color(0xFFE8DDF8), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
                 }
@@ -3022,9 +3036,9 @@ fun CustomerVouchersScreen() {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Your invite code", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                             Text(inviteCode, color = DeepGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                            Text("Share this code with a friend.", color = NixeroMuted, fontSize = 12.sp)
+                            Text("This is a share code only; referral redemption is not configured.", color = NixeroMuted, fontSize = 12.sp)
                             Button(enabled = user != null, onClick = {
-                                val shareText = "Nixero par mere invite code $inviteCode ke saath join karein! Nixero app mein code use karein."
+                                val shareText = "NEXORA MARKET invite code: $inviteCode"
                                 val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(android.content.Intent.EXTRA_TEXT, shareText)
@@ -3033,7 +3047,7 @@ fun CustomerVouchersScreen() {
                             }, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Share, null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Invite Friends")
+                                Text("Share Invite Code")
                             }
                             if (user == null) Text("Please log in to get your invite code.", color = Color(0xFFB45309), fontSize = 12.sp)
                         }
@@ -3042,57 +3056,13 @@ fun CustomerVouchersScreen() {
                 item {
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
                         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("Coins & reward status", color = DeepGreen, fontWeight = FontWeight.Bold)
-                            Text("50% bonus coins offer preview", color = Color(0xFF8B35F0), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text("Coin balances and referral rewards are not active yet. Secure referral verification and reward rules must be configured before rewards can be credited.", color = NixeroMuted, fontSize = 12.sp)
+                            Text("Rewards status", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            Text("Referral verification, coin balances and reward credits are not active. No bonus or discount is currently promised.", color = NixeroMuted, fontSize = 12.sp)
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun CustomerSettingsScreen(onLogout: () -> Unit) {
-    val user = FirebaseAuth.getInstance().currentUser
-    val db = remember { FirebaseFirestore.getInstance() }
-    var notifications by remember { mutableStateOf(true) }
-    var language by remember { mutableStateOf("English / Roman Urdu") }
-    var feedback by remember { mutableStateOf("") }
-
-    LaunchedEffect(user?.uid) {
-        if (user != null) db.collection("customerSettings").document(user.uid).get()
-            .addOnSuccessListener { doc ->
-                notifications = doc.getBoolean("notifications") ?: true
-                language = doc.getString("language") ?: "English / Roman Urdu"
-            }
-    }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Settings & Privacy", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        Text("Account: ${user?.email ?: "Not signed in"}")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Order updates notifications", modifier = Modifier.weight(1f))
-            Switch(checked = notifications, onCheckedChange = { checked ->
-                notifications = checked
-                if (user != null) db.collection("customerSettings").document(user.uid)
-                    .set(hashMapOf("notifications" to checked, "language" to language))
-                    .addOnSuccessListener { feedback = "Settings saved." }
-                    .addOnFailureListener { feedback = "Couldn't save settings. Please try again later." }
-            })
-        }
-        Text("Language: $language")
-        Text("Privacy: Nixero account data Firebase mein store hota hai. Payment card details yahan save nahi hoti.", color = Color.Gray, fontSize = 12.sp)
-        Text(feedback, color = FreshGreen)
-        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Logout") }
-    }
-}
-
-@Composable
-fun CustomerPaymentInfoScreen() {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Payment Methods", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        Text("Abhi Cash on Delivery available hai. Online card / wallet payment gateway configure hone ke baad add hoga.")
     }
 }
 
@@ -3105,35 +3075,49 @@ fun CustomerRecentlyViewedScreen(
     val db = remember { FirebaseFirestore.getInstance() }
     var viewedIds by remember { mutableStateOf(listOf<String>()) }
     var feedback by remember { mutableStateOf("") }
+    var loadingHistory by remember { mutableStateOf(user != null) }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
         if (uid == null) {
+            loadingHistory = false
             onDispose { }
         } else {
+            loadingHistory = true
+            feedback = ""
             val registration = db.collection("customerSettings").document(uid)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) feedback = "Unable to load recently viewed products. Please try again."
-                    else if (snapshot != null) {
+                    loadingHistory = false
+                    if (error != null) {
+                        feedback = "Recently viewed products load nahi huay. Internet aur Firebase rules check karein."
+                    } else if (snapshot != null) {
                         viewedIds = (snapshot.get("recentlyViewed") as? List<*>)
                             ?.mapNotNull { (it as? Map<*, *>)?.get("id") as? String }
                             ?.distinct()
                             ?: emptyList()
+                        feedback = ""
                     }
                 }
             onDispose { registration.remove() }
         }
     }
 
-    val viewedProducts = viewedIds.mapNotNull { id -> products.find { it.id == id } }
-        .reversed()
+    val viewedProducts = viewedIds.mapNotNull { id -> products.find { it.id == id } }.reversed()
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Recently Viewed", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
         if (user == null) {
             Text("Please log in to view recently viewed products.")
+        } else if (loadingHistory) {
+            Row(Modifier.fillMaxWidth().padding(22.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Loading recently viewed...", color = NixeroMuted)
+            }
+        } else if (feedback.isNotBlank()) {
+            Text(feedback, color = Color.Red, fontSize = 12.sp)
         } else if (viewedProducts.isEmpty()) {
-            Text(if (feedback.isBlank()) "You haven't viewed any products yet." else feedback)
+            Text("You haven't viewed any available products yet.", color = NixeroMuted)
         } else {
             LazyColumn {
                 items(viewedProducts) { product ->
@@ -3143,7 +3127,7 @@ fun CustomerRecentlyViewedScreen(
                                 Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
                                 Text("Rs. ${product.price}")
                             }
-                            TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
+                            TextButton(onClick = { onAddCart(product) }, enabled = product.stock > 0 && !product.id.startsWith("demo-")) { Text("Add to Cart") }
                         }
                     }
                 }
@@ -3151,8 +3135,6 @@ fun CustomerRecentlyViewedScreen(
         }
     }
 }
-
-
 @Composable
 fun OwnerDashboard(
     products: List<ShopProduct>, orders: List<AdminOrder>, messages: List<SupportMessage>,
