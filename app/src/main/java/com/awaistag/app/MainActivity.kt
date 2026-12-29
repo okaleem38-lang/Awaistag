@@ -2822,34 +2822,54 @@ fun CustomerAddressScreen() {
     var address by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(user != null) }
 
     LaunchedEffect(user?.uid) {
-        if (user != null) db.collection("customers").document(user.uid).get()
-            .addOnSuccessListener { doc ->
-                name = doc.getString("name") ?: ""
-                phone = doc.getString("phone") ?: ""
-                address = doc.getString("address") ?: ""
-            }
+        if (user != null) {
+            db.collection("customers").document(user.uid).get()
+                .addOnSuccessListener { doc ->
+                    name = doc.getString("name") ?: user.displayName ?: ""
+                    phone = doc.getString("phone") ?: ""
+                    address = doc.getString("address") ?: ""
+                    loading = false
+                }
+                .addOnFailureListener {
+                    loading = false
+                    message = "Saved address load nahi ho saka. Dobara try karein."
+                }
+        } else loading = false
     }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Address Book", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
+        Text("Delivery details sirf yahan save karein; checkout par bhi address confirm kar sakte hain.", color = NixeroMuted, fontSize = 12.sp)
         if (user == null) Text("Please log in to save a delivery address.")
         else {
-            OutlinedTextField(name, { name = it }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-            OutlinedTextField(address, { address = it }, label = { Text("Complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-            Button(enabled = !saving, onClick = {
-                if (name.isBlank() || phone.isBlank() || address.isBlank()) message = "Please complete all fields."
-                else {
-                    saving = true
-                    db.collection("customers").document(user.uid).set(hashMapOf(
-                        "name" to name.trim(), "email" to (user.email ?: ""),
-                        "phone" to phone.trim(), "address" to address.trim()
-                    )).addOnSuccessListener { message = "Your address has been saved."; saving = false }
-                        .addOnFailureListener { message = "Couldn't save your changes. Please try again."; saving = false }
+            if (loading) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Loading saved address...", color = NixeroMuted, fontSize = 12.sp)
+                }
+            }
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), enabled = !loading, singleLine = true)
+            OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20) }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), enabled = !loading, singleLine = true)
+            OutlinedTextField(address, { address = it.take(300) }, label = { Text("Complete address") }, modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = !loading)
+            Button(enabled = !saving && !loading, onClick = {
+                when {
+                    name.trim().length !in 2..80 -> message = "Name 2 se 80 characters ka hona chahiye."
+                    phone.count { it.isDigit() } !in 7..15 -> message = "Phone number 7 se 15 digits ka hona chahiye."
+                    address.trim().length !in 8..300 -> message = "Complete address 8 se 300 characters ka hona chahiye."
+                    else -> {
+                        saving = true
+                        db.collection("customers").document(user.uid).set(hashMapOf(
+                            "name" to name.trim(), "email" to (user.email ?: ""),
+                            "phone" to phone.trim(), "address" to address.trim()
+                        ), com.google.firebase.firestore.SetOptions.merge())
+                            .addOnSuccessListener { message = "Delivery address successfully save ho gaya."; saving = false }
+                            .addOnFailureListener { message = "Address save nahi hua. Dobara try karein."; saving = false }
+                    }
                 }
             }) { Text(if (saving) "Saving..." else "Save Address") }
-            Text(message, color = FreshGreen)
+            if (message.isNotBlank()) Text(message, color = if (message.contains("nahi") || message.contains("load nahi")) Color(0xFFB3261E) else FreshGreen)
         }
     }
 }
