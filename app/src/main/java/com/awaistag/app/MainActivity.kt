@@ -746,17 +746,18 @@ fun AccountScreen(
 }
 
 private fun categoryImageUrl(name: String): String = when (name) {
-    "Tech & Gadgets" -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600"
-    "Fashion Studio" -> "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"
-    "Home & Decor" -> "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600"
-    "Beauty & Care" -> "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=600"
-    "Daily Essentials" -> "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=600"
-    "Sports & Fitness" -> "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600"
-    "Toys & Games" -> "https://images.unsplash.com/photo-1558877385-81a1d6f9c7f4?w=600"
-    "Books & Stationery" -> "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=600"
-    "Auto Accessories" -> "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600"
-    "Kids & Baby" -> "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=600"
-    else -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600"
+    "Tech & Gadgets", "Mobiles", "Electronics", "Smart Watches" -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900"
+    "Laptops" -> "https://images.unsplash.com/photo-149 laptops?w=900"
+    "Fashion Studio", "Fashion", "Footwear", "Shoes", "Bags" -> "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900"
+    "Home & Decor", "Home & Living" -> "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900"
+    "Beauty & Care", "Beauty & Personal Care" -> "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=900"
+    "Daily Essentials" -> "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=900"
+    "Sports & Fitness", "Sports" -> "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900"
+    "Toys & Games", "Gaming" -> "https://images.unsplash.com/photo-1558877385-81a1d6f9c7f4?w=900"
+    "Books & Stationery" -> "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=900"
+    "Auto Accessories" -> "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900"
+    "Kids & Baby" -> "https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=900"
+    else -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900"
 }
 
 @Composable
@@ -1096,8 +1097,8 @@ fun ShoppingHome(
                                     }
                                 }
                                 Divider(color = LightGreen)
-                                Text("HOT PICKS • SAMPLE PREVIEW", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                                Text("Preview only • Har item NOT AVAILABLE hai", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("HOT PICKS • 250 SAMPLE PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                Text("Demo catalogue only • Sample items order nahi kiye ja sakte", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 homeSamples.chunked(2).forEach { pair ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                         pair.forEach { sample ->
@@ -1107,9 +1108,12 @@ fun ShoppingHome(
                                                 colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
                                             ) {
                                                 Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                    Box(Modifier.fillMaxWidth().height(76.dp).background(Color.White, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                                        Icon(Icons.Default.ShoppingBag, null, tint = FreshGreen, modifier = Modifier.size(34.dp))
-                                                    }
+                                                    AsyncImage(
+                                                        model = categoryImageUrl(sample.category),
+                                                        contentDescription = sample.name,
+                                                        modifier = Modifier.fillMaxWidth().height(112.dp).background(Color(0xFF1D0732), RoundedCornerShape(10.dp)),
+                                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                                    )
                                                     Text(sample.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2, minLines = 2)
                                                     Text(sample.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
                                                     Surface(color = Color(0xFFFFE5E3), shape = RoundedCornerShape(6.dp)) {
