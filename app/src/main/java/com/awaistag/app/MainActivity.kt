@@ -88,6 +88,29 @@ data class SupportMessage(
     val createdAt: String
 )
 
+internal fun checkoutCartIssue(cart: List<ShopProduct>, catalogue: List<ShopProduct>): String? {
+    if (cart.isEmpty()) return "Your cart is empty."
+    val quantities = cart.groupingBy { it.id }.eachCount()
+    for ((productId, quantity) in quantities) {
+        if (productId.startsWith("demo-")) {
+            return "Demo products cannot be ordered. Please choose a listed seller product."
+        }
+        val liveProduct = catalogue.firstOrNull { it.id == productId }
+            ?: return "A cart product is no longer available. Remove it and add an available product again."
+        if (liveProduct.stock <= 0 || quantity > liveProduct.stock) {
+            return "Stock changed for ${liveProduct.name}. Please review your cart before ordering."
+        }
+        val cartProduct = cart.first { it.id == productId }
+        if (kotlin.math.abs(liveProduct.price - cartProduct.price) > 0.009) {
+            return "The price for ${liveProduct.name} has changed. Remove it and add it again to confirm the current price."
+        }
+        if (liveProduct.name != cartProduct.name || liveProduct.category != cartProduct.category) {
+            return "Product details changed for ${liveProduct.name}. Please refresh your cart."
+        }
+    }
+    return null
+}
+
 private fun parseNixeroCsvLine(line: String): List<String> {
     val values = mutableListOf<String>()
     val cell = StringBuilder()
@@ -1725,11 +1748,9 @@ fun ShoppingHome(
                                     checkoutMessage = "Please enter a valid phone number (7–15 digits)."
                                 } else if (checkoutAddress.trim().length < 8 || checkoutAddress.trim().length > 300) {
                                     checkoutMessage = "Please enter a complete address (8–300 characters)."
-                                } else if (cart.groupingBy { it.id }.eachCount().any { (id, quantity) ->
-                                        val available = products.firstOrNull { it.id == id }?.stock ?: 0
-                                        quantity > available
-                                    }) {
-                                    checkoutMessage = "The stock for one or more items has changed. Please review your cart and update the quantity."
+                                } else if (checkoutCartIssue(cart, products) != null) {
+                                    checkoutMessage = checkoutCartIssue(cart, products)
+                                        ?: "Please review your cart and try again."
                                 } else {
                                     placingOrder = true
                                     checkoutMessage = ""
