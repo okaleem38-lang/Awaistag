@@ -1781,7 +1781,6 @@ fun ShoppingHome(
                                         "address" to checkoutAddress.trim(),
                                         "items" to itemData,
                                         "sellerIds" to itemData.mapNotNull { it["sellerId"] as? String }.filter { it.isNotBlank() }.distinct(),
-                                        "sellerStatuses" to itemData.mapNotNull { it["sellerId"] as? String }.filter { it.isNotBlank() }.distinct().associateWith { "Pending" },
                                         "total" to cart.sumOf { it.price },
                                         "deliveryAddress" to checkoutAddress.trim(),
                                         "status" to "Pending",
@@ -1789,7 +1788,28 @@ fun ShoppingHome(
                                         "paymentConfirmationRequired" to (selectedCountry != "Pakistan"),
                                         "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                                     )
-                                    firestore.collection("orders").document(checkoutOrderId).set(orderData)
+                                    val orderRef = firestore.collection("orders").document(checkoutOrderId)
+                                    val orderBatch = firestore.batch()
+                                    orderBatch.set(orderRef, orderData)
+                                    val sellerIds = itemData.mapNotNull { it["sellerId"] as? String }.filter { it.isNotBlank() }.distinct()
+                                    sellerIds.forEach { sellerId ->
+                                        val sellerItems = itemData.filter { it["sellerId"] == sellerId }
+                                        val sellerTotal = cart.filter { it.sellerId == sellerId }.sumOf { it.price }
+                                        val sellerOrder = hashMapOf<String, Any>(
+                                            "orderId" to checkoutOrderId,
+                                            "sellerId" to sellerId,
+                                            "userId" to user.uid,
+                                            "customerName" to checkoutName.trim(),
+                                            "phone" to checkoutPhone.trim(),
+                                            "address" to checkoutAddress.trim(),
+                                            "items" to sellerItems,
+                                            "total" to sellerTotal,
+                                            "status" to "Pending",
+                                            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                        )
+                                        orderBatch.set(firestore.collection("sellerOrders").document(sellerId).collection("orders").document(checkoutOrderId), sellerOrder)
+                                    }
+                                    orderBatch.commit()
                                         .addOnSuccessListener {
                                             placingOrder = false
                                             checkoutOrderId = java.util.UUID.randomUUID().toString()
@@ -2434,7 +2454,7 @@ fun SellerCenterScreen() {
                         description = snapshot.getString("description") ?: description
                     }
                 }
-            val ordersListener = db.collection("orders").whereArrayContains("sellerIds", uid)
+            val ordersListener = db.collection("sellerOrders").document(uid).collection("orders")
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) sellerOrdersError = "Orders load nahi ho sake. Please check connection and Firestore rules."
                     else if (snapshot != null) {
@@ -2442,10 +2462,9 @@ fun SellerCenterScreen() {
                         sellerOrders = snapshot.documents.map { doc ->
                             val ownItems = (doc.get("items") as? List<*>)?.mapNotNull { raw ->
                                 val item = raw as? Map<*, *> ?: return@mapNotNull null
-                                if (item["sellerId"] != uid) return@mapNotNull null
                                 "${item["name"] ?: "Product"} × ${item["quantity"] ?: 1}"
                             }.orEmpty()
-                            SellerOrder(doc.id, doc.getString("customerName") ?: "Customer", doc.getString("phone") ?: "", doc.getString("address") ?: "", ownItems.joinToString(", "), doc.get("total")?.toString() ?: "0", (doc.get("sellerStatuses") as? Map<*, *>)?.get(uid)?.toString() ?: "Pending")
+                            SellerOrder(doc.id, doc.getString("customerName") ?: "Customer", doc.getString("phone") ?: "", doc.getString("address") ?: "", ownItems.joinToString(", "), doc.get("total")?.toString() ?: "0", doc.getString("status") ?: "Pending")
                         }.sortedByDescending { it.id }
                     }
                 }
@@ -2532,7 +2551,7 @@ fun SellerCenterScreen() {
                                 OutlinedButton(enabled = order.id !in sellerOrderActionIds, modifier = Modifier.weight(1f), onClick = {
                                     val uid = user?.uid ?: return@OutlinedButton
                                     sellerOrderActionIds = sellerOrderActionIds + order.id
-                                    db.collection("orders").document(order.id).update("sellerStatuses.${uid}", next)
+                                    db.collection("sellerOrders").document(uid).collection("orders").document(order.id).update("status", next)
                                         .addOnSuccessListener { sellerOrderActionIds = sellerOrderActionIds - order.id; feedback = "Order status updated to $next." }
                                         .addOnFailureListener { sellerOrderActionIds = sellerOrderActionIds - order.id; feedback = "Order update failed: ${it.localizedMessage ?: "Please try again."}" }
                                 }) { Text(next) }
