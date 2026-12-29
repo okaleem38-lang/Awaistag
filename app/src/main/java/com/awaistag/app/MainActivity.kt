@@ -1860,6 +1860,43 @@ fun ShoppingHome(
                                         Text("Aapka order dispatch ho chuka hai. Delivery ke liye jald aap tak pohanch jayega.", color = DeepGreen, fontSize = 12.sp)
                                     }
                                     Text(order.created, color = NixeroMuted, fontSize = 11.sp)
+                                    var orderRequestSubmitting by remember(order.id) { mutableStateOf(false) }
+                                    var orderRequestFeedback by remember(order.id) { mutableStateOf("") }
+                                    val canRequestCancellation = order.status in listOf("Pending", "Confirmed")
+                                    if (canRequestCancellation || order.status == "Delivered") {
+                                        OutlinedButton(
+                                            enabled = !orderRequestSubmitting,
+                                            onClick = {
+                                                val user = signedInUser
+                                                if (user == null) {
+                                                    orderRequestFeedback = "Please log in again to contact support."
+                                                } else {
+                                                    orderRequestSubmitting = true
+                                                    val requestType = if (order.status == "Delivered") "RETURN / REFUND REQUEST" else "CANCELLATION REQUEST"
+                                                    val requestText = "$requestType for order #${order.id}. Current order status: ${order.status}. Please review this request and contact the customer."
+                                                    firestore.collection("messages").add(hashMapOf(
+                                                        "userId" to user.uid,
+                                                        "userEmail" to (user.email ?: ""),
+                                                        "text" to requestText,
+                                                        "sender" to "customer",
+                                                        "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                                    )).addOnSuccessListener {
+                                                        orderRequestSubmitting = false
+                                                        orderRequestFeedback = "Request sent to customer support. The order status will not change until it is reviewed."
+                                                    }.addOnFailureListener { error ->
+                                                        orderRequestSubmitting = false
+                                                        orderRequestFeedback = "Request could not be sent: ${error.localizedMessage ?: "Please try again."}"
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(if (orderRequestSubmitting) "Sending request..." else if (order.status == "Delivered") "Request return / refund" else "Request cancellation")
+                                        }
+                                    }
+                                    if (orderRequestFeedback.isNotBlank()) {
+                                        Text(orderRequestFeedback, color = if (orderRequestFeedback.startsWith("Request sent")) FreshGreen else Color(0xFFB3261E), fontSize = 11.sp)
+                                    }
                                     val terminalStatus = order.status.equals("Cancelled", true) || order.status.equals("Rejected", true)
                                     if (terminalStatus) {
                                         Text("This order is ${order.status.lowercase()}. Please contact support if you need help.", color = Color(0xFFB3261E), fontSize = 12.sp)
