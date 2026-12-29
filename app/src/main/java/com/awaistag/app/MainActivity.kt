@@ -31,6 +31,7 @@ import androidx.core.app.NotificationCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -1138,17 +1139,18 @@ fun ShoppingHome(
                                             Card(
                                                 Modifier.weight(1f).padding(vertical = 4.dp),
                                                 shape = RoundedCornerShape(14.dp),
-                                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
+                                                colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6F28A8))
                                             ) {
                                                 Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                     AsyncImage(
                                                         model = sample.imageUrl,
                                                         contentDescription = sample.name,
-                                                        modifier = Modifier.fillMaxWidth().height(112.dp).background(Color(0xFF1D0732), RoundedCornerShape(10.dp)),
+                                                        modifier = Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1D0732)),
                                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                                     )
-                                                    Text(sample.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2, minLines = 2)
-                                                    Text(sample.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
+                                                    Text(sample.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2, minLines = 2)
+                                                    Text(sample.category, color = Color(0xFFCBA9E8), fontSize = 9.sp, maxLines = 1)
                                                     Surface(color = Color(0xFFFFE5E3), shape = RoundedCornerShape(6.dp)) {
                                                         Text("NOT AVAILABLE", modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp), color = Color(0xFFB3261E), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
                                                     }
