@@ -21,6 +21,8 @@ Android marketplace app built with Kotlin, Jetpack Compose and Firebase.
 - Seller application submission and application status.
 - Product creation after seller approval.
 - Product price and stock editing.
+- Seller-specific order queue with only that seller’s order lines and subtotal.
+- Seller fulfillment status workflow: Pending → Confirmed → Processing → Shipped → Out for Delivery → Delivered, with cancellation from eligible early stages.
 - Product deletion confirmation.
 - Input validation and loading/error feedback.
 
@@ -60,7 +62,7 @@ Do not commit service-account credentials, private signing keys, API secrets, or
 This repository is not yet a complete Daraz-scale production marketplace. The current checkout is Cash on Delivery only and is restricted to Pakistan. Before public launch, the business must configure and test:
 - A supported online payment gateway and server-side payment verification.
 - Courier/shipping provider integration, serviceability, delivery charges, tracking and returns.
-- Seller-side order allocation, seller-specific order permissions, settlements and commissions.
+- Seller settlement/payout accounting and a customer-facing aggregation of multi-seller fulfillment statuses (seller status is currently maintained in each seller’s private order record; the owner retains the master customer order status).
 - Refunds, cancellations and dispute handling.
 - Production product catalogue, seller verification, inventory operations and customer support staffing.
 - Privacy policy, terms, data retention, monitoring, backups and security review.
