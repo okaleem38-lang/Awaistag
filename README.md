@@ -1,1 +1,75 @@
-# Awaistag
+# NEXORA MARKET
+
+Android marketplace app built with Kotlin, Jetpack Compose and Firebase.
+
+## Current app capabilities
+
+### Customer experience
+- Email/password registration and sign-in, password reset, and configured Google sign-in.
+- Product catalogue with categories, search, sorting and availability filters.
+- Product detail pages with product photos where a listing supplies a valid image URL.
+- Cart and checkout with customer detail auto-fill, address validation and stock re-checks.
+- Cash on Delivery checkout for Pakistan only.
+- Customer profile and address book.
+- Order history and status tracking.
+- Wishlist and recently viewed products.
+- Support messaging and order status notifications.
+- Rewards and voucher information with unavailable features clearly identified.
+
+### Seller experience
+- Seller application submission and application status.
+- Product creation after seller approval.
+- Product price and stock editing.
+- Product deletion confirmation.
+- Input validation and loading/error feedback.
+
+### Store administration
+- Owner-only dashboard and seller application review.
+- Product and order administration.
+- Sequential order status changes enforced by Firestore security rules.
+- Support inbox and order status push notifications through Cloud Functions.
+
+## Build and validation
+
+GitHub Actions runs:
+- Cloud Functions JavaScript syntax validation (node --check functions/index.js).
+- Android unit-test task (gradle testDebugUnitTest).
+- Debug APK build (gradle assembleDebug).
+- Release Android App Bundle build (gradle bundleRelease).
+
+The workflow uploads a debug APK and an unsigned release AAB as separate artifacts. The AAB must be signed with the app's protected production signing key before Play Store release.
+
+## Firebase deployment
+
+The repository contains:
+- firestore.rules — Firestore access control.
+- functions/index.js — order status notification function.
+- firebase.json — Firebase deployment configuration.
+
+Deploy only after reviewing the target Firebase project and rules:
+
+```sh
+firebase deploy --only firestore:rules,functions
+```
+
+Do not commit service-account credentials, private signing keys, API secrets, or production tokens.
+
+## Production readiness — remaining integrations
+
+This repository is not yet a complete Daraz-scale production marketplace. The current checkout is Cash on Delivery only and is restricted to Pakistan. Before public launch, the business must configure and test:
+- A supported online payment gateway and server-side payment verification.
+- Courier/shipping provider integration, serviceability, delivery charges, tracking and returns.
+- Seller-side order allocation, seller-specific order permissions, settlements and commissions.
+- Refunds, cancellations and dispute handling.
+- Production product catalogue, seller verification, inventory operations and customer support staffing.
+- Privacy policy, terms, data retention, monitoring, backups and security review.
+- Release signing, Play Console setup, device testing and end-to-end QA.
+
+Demo catalogue entries are samples and must not be represented as purchasable stock. Real product listings require accurate seller-supplied details, current inventory and valid image URLs.
+
+## Project structure
+
+- app/ — Android application.
+- functions/ — Firebase Cloud Functions.
+- firestore.rules — Firestore security rules.
+- .github/workflows/build.yml — CI build and validation workflow.
