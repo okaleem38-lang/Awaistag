@@ -1194,7 +1194,12 @@ fun ShoppingHome(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                 rowItems.forEach { category ->
                                     Card(Modifier.weight(1f).height(126.dp).clickable { onCategory(category.name) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFB000F5))) {
-                                        Box(Modifier.fillMaxSize().padding(9.dp)) { Icon(category.icon, null, tint = Color(0xFFE7C7FF), modifier = Modifier.align(Alignment.Center).size(47.dp)); Text(category.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(end = 23.dp), maxLines = 2); Surface(Modifier.align(Alignment.BottomEnd).size(23.dp), shape = RoundedCornerShape(50), color = Color(0xFFB000F5)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) } } }
+                                        Box(Modifier.fillMaxSize()) {
+                                            AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                            Box(Modifier.fillMaxSize().background(Color(0x990F001C)))
+                                            Text(category.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, end = 27.dp, bottom = 10.dp), maxLines = 2)
+                                            Surface(Modifier.align(Alignment.TopEnd).padding(7.dp).size(23.dp), shape = RoundedCornerShape(50), color = Color(0xFFB000F5)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) } }
+                                        }
                                     }
                                 }
                                 repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
