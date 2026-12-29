@@ -62,7 +62,8 @@ data class ShopProduct(
     val price: Double,
     val category: String,
     val stock: Int = 999,
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val source: String = ""
 )
 
 data class AdminOrder(
@@ -252,7 +253,8 @@ fun NixeroApp() {
                             price = price,
                             category = category,
                             stock = (document.getLong("stock") ?: 0L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                            imageUrl = document.getString("imageUrl") ?: ""
+                            imageUrl = document.getString("imageUrl") ?: "",
+                            source = document.getString("source") ?: ""
                         )
                     }
                 }
@@ -2060,7 +2062,7 @@ fun NixeroMallScreen(
         "Nixero Home" to "Home & Decor",
         "Nixero Care" to "Beauty & Care"
     )
-    val mallProducts = products.filter { !it.id.startsWith("demo-") }
+    val mallProducts = products.filter { !it.id.startsWith("demo-") && !it.source.contains("daraz", ignoreCase = true) }
     val shownProducts = if (mallProducts.isNotEmpty()) mallProducts else products
 
     LazyColumn(
