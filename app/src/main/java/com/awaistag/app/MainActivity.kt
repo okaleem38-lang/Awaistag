@@ -863,6 +863,7 @@ fun ShoppingHome(
     var reviewDrafts by remember { mutableStateOf(mapOf<String, String>()) }
     val localContext = LocalContext.current
     var orderLoadMessage by remember { mutableStateOf("") }
+    var loadingOrders by remember { mutableStateOf(false) }
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val signedInUser = firebaseAuth.currentUser
@@ -870,12 +871,17 @@ fun ShoppingHome(
     DisposableEffect(page, signedInUser?.uid) {
         val uid = signedInUser?.uid
         if (uid != null) {
+            loadingOrders = true
+            orderSummaries = emptyList()
+            orderLoadMessage = ""
             val registration = firestore.collection("orders")
                 .whereEqualTo("userId", uid)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
+                        loadingOrders = false
                         orderLoadMessage = "Orders load nahi huay. Firebase rules aur internet connection check karein."
                     } else if (snapshot != null) {
+                        loadingOrders = false
                         orderLoadMessage = ""
                         val docs = snapshot.documents
                         docs.forEach { doc ->
@@ -905,6 +911,9 @@ fun ShoppingHome(
                 reviewsRegistration.remove()
             }
         } else {
+            loadingOrders = false
+            orderSummaries = emptyList()
+            orderLoadMessage = ""
             onDispose { }
         }
     }
@@ -1789,6 +1798,13 @@ fun ShoppingHome(
                         item { Text("Please log in to view your orders.") }
                     } else if (orderLoadMessage.isNotBlank()) {
                         item { Text(orderLoadMessage, color = Color.Red) }
+                    } else if (loadingOrders) {
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Text("Loading your orders...", color = NixeroMuted)
+                            }
+                        }
                     } else if (orderSummaries.isEmpty()) {
                         item { Text("You don't have any orders yet.") }
                     } else {
@@ -1805,13 +1821,18 @@ fun ShoppingHome(
                                         Text("Aapka order dispatch ho chuka hai. Delivery ke liye jald aap tak pohanch jayega.", color = DeepGreen, fontSize = 12.sp)
                                     }
                                     Text(order.created, color = NixeroMuted, fontSize = 11.sp)
-                                    val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered")
-                                    val currentStage = stages.indexOf(order.status).coerceAtLeast(0)
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        stages.forEachIndexed { index, stage ->
-                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Box(Modifier.fillMaxWidth().height(5.dp).background(if (index <= currentStage) FreshGreen else Color(0xFFE2E8E3), RoundedCornerShape(5.dp)))
-                                                Text(stage, fontSize = 8.sp, color = if (index <= currentStage) DeepGreen else NixeroMuted, maxLines = 1)
+                                    val terminalStatus = order.status.equals("Cancelled", true) || order.status.equals("Rejected", true)
+                                    if (terminalStatus) {
+                                        Text("This order is ${order.status.lowercase()}. Please contact support if you need help.", color = Color(0xFFB3261E), fontSize = 12.sp)
+                                    } else {
+                                        val stages = listOf("Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered")
+                                        val currentStage = stages.indexOf(order.status).coerceAtLeast(0)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            stages.forEachIndexed { index, stage ->
+                                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Box(Modifier.fillMaxWidth().height(5.dp).background(if (index <= currentStage) FreshGreen else Color(0xFFE2E8E3), RoundedCornerShape(5.dp)))
+                                                    Text(stage, fontSize = 8.sp, color = if (index <= currentStage) DeepGreen else NixeroMuted, maxLines = 1)
+                                                }
                                             }
                                         }
                                     }
