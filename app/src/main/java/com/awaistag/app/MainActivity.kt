@@ -279,12 +279,12 @@ fun NixeroApp() {
         when (page) {
             "country" -> CountrySelectionScreen(
                 selectedCountry = selectedCountry,
-                onSelectCountry = { country ->
-                    selectedCountry = country
-                    val currency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "France" to "EUR", "Germany" to "EUR", "India" to "INR", "Nepal" to "NPR")[country] ?: "PKR"
+                onSelectCountry = { country -> selectedCountry = country },
+                onContinue = {
+                    val currency = mapOf("Pakistan" to "PKR", "United States" to "USD", "United Kingdom" to "GBP", "United Arab Emirates" to "AED", "Saudi Arabia" to "SAR", "India" to "INR")[selectedCountry] ?: "PKR"
                     auth.currentUser?.let { user ->
                         db.collection("customerSettings").document(user.uid).set(
-                            hashMapOf("country" to country, "currency" to currency),
+                            hashMapOf("country" to selectedCountry, "currency" to currency),
                             com.google.firebase.firestore.SetOptions.merge()
                         )
                     }
@@ -451,65 +451,90 @@ fun NixeroApp() {
 @Composable
 fun CountrySelectionScreen(
     selectedCountry: String,
-    onSelectCountry: (String) -> Unit
+    onSelectCountry: (String) -> Unit,
+    onContinue: () -> Unit
 ) {
     val countries = listOf(
         Triple("🇵🇰", "Pakistan", "PKR"),
         Triple("🇺🇸", "United States", "USD"),
         Triple("🇬🇧", "United Kingdom", "GBP"),
-        Triple("🇫🇷", "France", "EUR"),
-        Triple("🇩🇪", "Germany", "EUR"),
-        Triple("🇮🇳", "India", "INR"),
-        Triple("🇳🇵", "Nepal", "NPR")
+        Triple("🇦🇪", "United Arab Emirates", "AED"),
+        Triple("🇸🇦", "Saudi Arabia", "SAR"),
+        Triple("🇮🇳", "India", "INR")
     )
     Column(
-        Modifier.fillMaxSize().background(NixeroIvory).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 28.dp),
+        Modifier.fillMaxSize().background(Color(0xFF16002F)).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.fillMaxWidth().background(DeepGreen, RoundedCornerShape(28.dp)).padding(vertical = 28.dp, horizontal = 20.dp),
+            Modifier.fillMaxWidth().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF41008C), Color(0xFF17002F))),
+                RoundedCornerShape(26.dp)
+            ).padding(vertical = 22.dp, horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(68.dp).background(NixeroLime, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
-                    Text("NM", color = DeepGreen, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(62.dp).background(Color(0xFF8500F5), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                    Text("NM", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp)
                 }
-                Text("NEXORA", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("MARKET", color = NixeroLime, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-                Text("Everything You Need, All in One Place.", color = Color.White, fontSize = 11.sp)
+                Text("NEXORA", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("MARKET", color = Color(0xFFE64BFF), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
+                Text("Shop Smart • Live Better", color = Color.White, fontSize = 12.sp)
             }
         }
-        Spacer(Modifier.height(28.dp))
-        Text("Your Country", color = DeepGreen, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Select your country to start shopping", color = NixeroMuted, fontSize = 14.sp)
-        Spacer(Modifier.height(16.dp))
-        countries.forEach { (flag, country, currency) ->
-            Card(
-                Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { onSelectCountry(country) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = if (selectedCountry == country) LightGreen else Color.White),
-                border = if (selectedCountry == country) androidx.compose.foundation.BorderStroke(1.5.dp, DeepGreen) else null
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(flag, fontSize = 25.sp)
-                    Spacer(Modifier.width(13.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(country, color = DeepGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(currency, color = NixeroMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(18.dp))
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F0FF)),
+            border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF9D43FF))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🌐", fontSize = 34.sp)
+                Text("Your Country", color = Color(0xFF260052), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Select your country to continue", color = Color(0xFF654080), fontSize = 13.sp)
+                Spacer(Modifier.height(16.dp))
+                countries.chunked(3).forEach { rowCountries ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowCountries.forEach { (flag, country, currency) ->
+                            val selected = selectedCountry == country
+                            Card(
+                                Modifier.weight(1f).height(112.dp).clickable { onSelectCountry(country) },
+                                shape = RoundedCornerShape(17.dp),
+                                colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFFE9D5FF) else Color.White),
+                                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF8500F5) else Color(0xFFD7B8F5))
+                            ) {
+                                Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(flag, fontSize = 30.sp)
+                                    Text(country, color = Color(0xFF260052), fontSize = if (country == "Saudi Arabia") 10.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(currency, color = Color(0xFF7600D9), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = Color(0xFF8500F5), modifier = Modifier.size(17.dp))
+                                }
+                            }
+                        }
                     }
-                    if (selectedCountry == country) Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = DeepGreen)
-                    else Icon(Icons.Default.ChevronRight, contentDescription = null, tint = NixeroMuted)
+                    Spacer(Modifier.height(9.dp))
+                }
+                Spacer(Modifier.height(7.dp))
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7900E8))
+                ) {
+                    Text("Continue  ❯", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = Color(0xFF7200D4), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Your information is safe with us", color = Color(0xFF3D1768), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Delivery options and currency depend on your selected country.", color = NixeroMuted, fontSize = 11.sp)
     }
 }
-
 @Composable
 fun WelcomeScreen(
     onSignup: () -> Unit,
