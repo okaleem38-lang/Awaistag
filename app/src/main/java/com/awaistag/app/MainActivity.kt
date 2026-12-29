@@ -868,6 +868,19 @@ fun ShoppingHome(
     val firestore = remember { FirebaseFirestore.getInstance() }
     val signedInUser = firebaseAuth.currentUser
 
+    // Checkout par hi saved customer details load karein; user ke typed values overwrite na hon.
+    LaunchedEffect(page, signedInUser?.uid) {
+        val user = signedInUser
+        if (page == "Cart" && user != null) {
+            firestore.collection("customers").document(user.uid).get()
+                .addOnSuccessListener { doc ->
+                    if (checkoutName.isBlank()) checkoutName = doc.getString("name") ?: user.displayName ?: ""
+                    if (checkoutPhone.isBlank()) checkoutPhone = doc.getString("phone") ?: ""
+                    if (checkoutAddress.isBlank()) checkoutAddress = doc.getString("address") ?: ""
+                }
+        }
+    }
+
     DisposableEffect(page, signedInUser?.uid) {
         val uid = signedInUser?.uid
         if (uid != null) {
