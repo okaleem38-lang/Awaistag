@@ -13,7 +13,7 @@ service cloud.firestore {
 
     function isValidCustomerSettings() {
       return request.resource.data.keys().hasOnly([
-          "notifications", "language", "recentlyViewed", "country"
+          "notifications", "language", "recentlyViewed", "country", "currency"
         ])
         && (!("notifications" in request.resource.data)
           || request.resource.data.notifications is bool)
@@ -25,9 +25,14 @@ service cloud.firestore {
             && request.resource.data.recentlyViewed.size() <= 100))
         && (!("country" in request.resource.data)
           || request.resource.data.country in [
-            "Pakistan", "United States", "United Kingdom", "France",
-            "Germany", "India", "Nepal"
-          ]);
+            "Pakistan", "United States", "United Kingdom", "United Arab Emirates",
+            "Saudi Arabia", "France", "Germany", "India", "Nepal"
+          ])
+        && (!("currency" in request.resource.data)
+          || (request.resource.data.currency is string
+            && request.resource.data.currency in [
+              "PKR", "USD", "GBP", "AED", "SAR", "EUR", "INR", "NPR"
+            ]));
     }
 
     match /products/{productId} {
