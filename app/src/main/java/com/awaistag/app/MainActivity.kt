@@ -2727,14 +2727,25 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
     val db = remember { FirebaseFirestore.getInstance() }
     var savedIds by remember { mutableStateOf(setOf<String>()) }
     var status by remember { mutableStateOf("") }
+    var loadingWishlist by remember { mutableStateOf(user != null) }
 
     DisposableEffect(user?.uid) {
         val uid = user?.uid
-        if (uid == null) onDispose { } else {
+        if (uid == null) {
+            loadingWishlist = false
+            onDispose { }
+        } else {
+            loadingWishlist = true
+            status = ""
             val registration = db.collection("wishlists").document(uid).collection("items")
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) status = "Unable to load your wishlist. Please try again later."
-                    else if (snapshot != null) savedIds = snapshot.documents.map { it.id }.toSet()
+                    loadingWishlist = false
+                    if (error != null) {
+                        status = "Wishlist load nahi hui. Internet aur Firebase rules check karein."
+                    } else if (snapshot != null) {
+                        savedIds = snapshot.documents.map { it.id }.toSet()
+                        status = ""
+                    }
                 }
             onDispose { registration.remove() }
         }
@@ -2742,27 +2753,40 @@ fun CustomerWishlistScreen(products: List<ShopProduct>, onAddCart: (ShopProduct)
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("My Wishlist", fontSize = 24.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-        if (user == null) Text("Please log in to use your wishlist.")
-        else {
+        if (user == null) {
+            Text("Please log in to use your wishlist.")
+        } else if (loadingWishlist) {
+            Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            Text("Loading your saved items...", color = NixeroMuted, fontSize = 12.sp)
+        } else if (status.isNotBlank()) {
+            Text(status, color = Color.Red, fontSize = 12.sp)
+        } else {
             val saved = products.filter { savedIds.contains(it.id) }
-            if (saved.isEmpty()) Text("Your wishlist is empty.")
-            LazyColumn {
-                items(saved) { product ->
-                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
-                                Text("Rs. ${product.price}")
+            if (saved.isEmpty()) {
+                Text("Your wishlist is empty.")
+            } else {
+                LazyColumn {
+                    items(saved) { product ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    Text("Rs. ${product.price}")
+                                }
+                                TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
+                                IconButton(onClick = {
+                                    db.collection("wishlists").document(user.uid).collection("items").document(product.id).delete()
+                                        .addOnSuccessListener { status = "Item wishlist se remove ho gaya." }
+                                        .addOnFailureListener { status = "Item remove nahi hua. Dobara try karein." }
+                                }) { Icon(Icons.Default.Delete, "Remove", tint = Color.Red) }
                             }
-                            TextButton(onClick = { onAddCart(product) }) { Text("Add to Cart") }
-                            IconButton(onClick = {
-                                db.collection("wishlists").document(user.uid).collection("items").document(product.id).delete()
-                            }) { Icon(Icons.Default.Delete, "Remove", tint = Color.Red) }
                         }
                     }
                 }
             }
-            Text(status, color = Color.Gray, fontSize = 12.sp)
+            if (status.isNotBlank()) Text(status, color = NixeroMuted, fontSize = 12.sp)
         }
     }
 }
