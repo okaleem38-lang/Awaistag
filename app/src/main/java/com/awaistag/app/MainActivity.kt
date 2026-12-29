@@ -747,7 +747,7 @@ fun AccountScreen(
 
 private fun categoryImageUrl(name: String): String = when (name) {
     "Tech & Gadgets", "Mobiles", "Electronics", "Smart Watches" -> "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900"
-    "Laptops" -> "https://images.unsplash.com/photo-149 laptops?w=900"
+    "Laptops" -> "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900"
     "Fashion Studio", "Fashion", "Footwear", "Shoes", "Bags" -> "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900"
     "Home & Decor", "Home & Living" -> "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900"
     "Beauty & Care", "Beauty & Personal Care" -> "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=900"
