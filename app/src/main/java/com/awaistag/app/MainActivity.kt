@@ -1217,30 +1217,87 @@ fun ShoppingHome(
                         ShopCategory("Home & Living", Icons.Default.Home), ShopCategory("Beauty & Personal Care", Icons.Default.Face), ShopCategory("Smart Watches", Icons.Default.Watch),
                         ShopCategory("Gaming", Icons.Default.SportsEsports), ShopCategory("Sports", Icons.Default.FitnessCenter), ShopCategory("Toys & Games", Icons.Default.Toys)
                     )
-                    Column(Modifier.fillMaxWidth().background(Color(0xFF10001F)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search in categories...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, trailingIcon = { Icon(Icons.Default.Tune, "Filter") }, singleLine = true, shape = RoundedCornerShape(28.dp))
-                        Card(Modifier.fillMaxWidth().height(142.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF31005C)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD000FF))) {
-                            Row(Modifier.fillMaxSize().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("🛍️", fontSize = 55.sp, modifier = Modifier.weight(0.9f))
-                                Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.End) { Text("Categories", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold); Text("Find what you love", color = Color(0xFFE6C5FF), fontSize = 15.sp); Text("NEXORA MARKET", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    val categorySamples = when (selectedCategory) {
+                        "Mobiles", "Laptops", "Electronics", "Smart Watches", "Gaming" -> "Tech & Gadgets"
+                        "Fashion", "Footwear", "Bags" -> "Fashion Studio"
+                        "Home & Living" -> "Home & Decor"
+                        "Beauty & Personal Care" -> "Beauty & Care"
+                        "Sports" -> "Sports & Fitness"
+                        else -> selectedCategory
+                    }
+                    val matchingProducts = displayProducts.filter { product ->
+                        product.category.equals(categorySamples, ignoreCase = true) ||
+                            product.category.contains(selectedCategory, ignoreCase = true) ||
+                            (selectedCategory == "Mobiles" && product.category.contains("mobile", true)) ||
+                            (selectedCategory == "Laptops" && product.category.contains("laptop", true)) ||
+                            (selectedCategory == "Electronics" && product.category.contains("elect", true)) ||
+                            (selectedCategory == "Footwear" && product.category.contains("shoe", true)) ||
+                            (selectedCategory == "Bags" && product.category.contains("bag", true)) ||
+                            (selectedCategory == "Smart Watches" && product.name.contains("watch", true)) ||
+                            (selectedCategory == "Gaming" && product.category.contains("gaming", true)) ||
+                            (selectedCategory == "Sports" && product.category.contains("sport", true))
+                    }
+                    val matchingSamples = homeSamples.filter { it.category == categorySamples }
+                    Column(Modifier.fillMaxSize().background(Color(0xFF10001F)).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (selectedCategory.isBlank()) {
+                            OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search categories...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(28.dp))
+                            Card(Modifier.fillMaxWidth().height(142.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF31005C)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD000FF))) {
+                                Row(Modifier.fillMaxSize().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🛍️", fontSize = 55.sp, modifier = Modifier.weight(0.9f))
+                                    Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.End) { Text("Categories", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold); Text("Find what you love", color = Color(0xFFE6C5FF), fontSize = 15.sp); Text("NEXORA MARKET", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                }
                             }
-                        }
-                        categoryTiles.filter { it.name.contains(search, ignoreCase = true) }.chunked(3).forEach { rowItems ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                rowItems.forEach { category ->
-                                    Card(Modifier.weight(1f).height(126.dp).clickable { onCategory(category.name) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFB000F5))) {
-                                        Box(Modifier.fillMaxSize()) {
-                                            AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                                            Box(Modifier.fillMaxSize().background(Color(0x990F001C)))
-                                            Text(category.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, end = 27.dp, bottom = 10.dp), maxLines = 2)
-                                            Surface(Modifier.align(Alignment.TopEnd).padding(7.dp).size(23.dp), shape = RoundedCornerShape(50), color = Color(0xFFB000F5)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) } }
+                            categoryTiles.filter { it.name.contains(search, ignoreCase = true) }.chunked(3).forEach { rowItems ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    rowItems.forEach { category ->
+                                        Card(Modifier.weight(1f).height(126.dp).clickable { onCategory(category.name) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFB000F5))) {
+                                            Box(Modifier.fillMaxSize()) {
+                                                AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                                Box(Modifier.fillMaxSize().background(Color(0x990F001C)))
+                                                Text(category.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, end = 27.dp, bottom = 10.dp), maxLines = 2)
+                                                Surface(Modifier.align(Alignment.TopEnd).padding(7.dp).size(23.dp), shape = RoundedCornerShape(50), color = Color(0xFFB000F5)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) } }
+                                            }
                                         }
                                     }
+                                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                             }
+                            Text("Sample category catalogue • Products may not be available", color = Color(0xFFCBA9E8), fontSize = 10.sp)
+                        } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { onCategory("") }) { Icon(Icons.Default.ArrowBack, null); Text("All categories") }
+                                Spacer(Modifier.weight(1f))
+                                Text("NEXORA CATALOGUE", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(selectedCategory, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Products in this category", color = Color(0xFFE6C5FF), fontSize = 12.sp)
+                            val catalogueItems = matchingProducts + matchingSamples
+                            if (catalogueItems.isEmpty()) {
+                                Text("Is category mein abhi products add nahi huay.", color = Color(0xFFE6C5FF), fontSize = 13.sp)
+                            } else {
+                                catalogueItems.chunked(2).forEach { rowItems ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        rowItems.forEach { product ->
+                                            val isSample = product.id.startsWith("demo-")
+                                            Card(Modifier.weight(1f).clickable {
+                                                selectedProduct = product
+                                                onProductViewed(product)
+                                                onTab("Product Details")
+                                            }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9D35D8))) {
+                                                Column(Modifier.padding(9.dp)) {
+                                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                                    Text(product.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                                    Text(if (isSample || product.stock <= 0) "NOT AVAILABLE" else "Available • Stock: ${product.stock}", color = if (isSample || product.stock <= 0) Color(0xFFFF9AAB) else Color(0xFFB9FFCE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                                    if (!isSample) Text("Rs. ${product.price}", color = Color(0xFFE6C5FF), fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                        if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                            Text("Demo samples order nahi kiye ja sakte. Sirf real, in-stock store listings available hon to order karein.", color = Color(0xFFCBA9E8), fontSize = 10.sp)
                         }
-                        Text("Sample category catalogue • Products may not be available", color = Color(0xFFCBA9E8), fontSize = 10.sp)
                     }
                 }
                 "Vouchers" -> {
