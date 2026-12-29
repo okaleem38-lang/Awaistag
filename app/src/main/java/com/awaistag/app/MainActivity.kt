@@ -3404,3 +3404,99 @@ fun OwnerDashboard(
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) { Text("Logout") }
     }
 }
+
+
+@Composable
+fun CustomerSettingsScreen(onLogout: () -> Unit) {
+    val user = FirebaseAuth.getInstance().currentUser
+    val db = remember { FirebaseFirestore.getInstance() }
+    var notificationsEnabled by remember { mutableStateOf(true) }
+    var language by remember { mutableStateOf("English") }
+    var loading by remember { mutableStateOf(user != null) }
+    var saving by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf("") }
+
+    LaunchedEffect(user?.uid) {
+        val uid = user?.uid ?: run { loading = false; return@LaunchedEffect }
+        db.collection("customerSettings").document(uid).get()
+            .addOnSuccessListener { doc ->
+                notificationsEnabled = doc.getBoolean("notifications") ?: true
+                language = doc.getString("language") ?: "English"
+                loading = false
+            }
+            .addOnFailureListener {
+                loading = false
+                feedback = "Settings load nahi ho sakin. Dobara try karein."
+            }
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(NixeroIvory).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Account Settings", color = NixeroLime, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        if (loading) {
+            CircularProgressIndicator(color = FreshGreen)
+        } else {
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Order notifications", fontWeight = FontWeight.SemiBold, color = DeepGreen)
+                            Text("Order status updates ke notifications", fontSize = 12.sp, color = NixeroMuted)
+                        }
+                        Switch(checked = notificationsEnabled, onCheckedChange = { notificationsEnabled = it })
+                    }
+                    Text("Language", fontWeight = FontWeight.SemiBold, color = DeepGreen)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("English", "Urdu").forEach { option ->
+                            FilterChip(selected = language == option, onClick = { language = option }, label = { Text(option) })
+                        }
+                    }
+                    Button(
+                        enabled = !saving && user != null,
+                        onClick = {
+                            val uid = user?.uid ?: return@Button
+                            saving = true
+                            feedback = ""
+                            db.collection("customerSettings").document(uid)
+                                .set(mapOf("notifications" to notificationsEnabled, "language" to language), com.google.firebase.firestore.SetOptions.merge())
+                                .addOnSuccessListener { saving = false; feedback = "Settings save ho gayi hain." }
+                                .addOnFailureListener { saving = false; feedback = "Settings save nahi ho sakin. Dobara try karein." }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (saving) "Saving..." else "Save Settings") }
+                }
+            }
+        }
+        if (feedback.isNotBlank()) Text(feedback, color = FreshGreen, fontSize = 13.sp)
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Logout") }
+    }
+}
+
+@Composable
+fun CustomerPaymentInfoScreen() {
+    Column(
+        Modifier.fillMaxSize().background(NixeroIvory).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Payment Methods", color = NixeroLime, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LocalShipping, contentDescription = null, tint = DeepGreen)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Cash on Delivery", color = DeepGreen, fontWeight = FontWeight.Bold)
+                }
+                Text("Available payment method", color = FreshGreen, fontSize = 13.sp)
+                Text("Payment delivery ke waqt ki jati hai. Order confirm karne se pehle total aur delivery address check karein.", color = NixeroMuted, fontSize = 13.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Online payments", color = DeepGreen, fontWeight = FontWeight.Bold)
+                Text("Card, bank transfer aur wallet payments abhi app mein enabled nahi hain. Payment details enter karne ki zaroorat nahi.", color = NixeroMuted, fontSize = 13.sp)
+            }
+        }
+    }
+}
