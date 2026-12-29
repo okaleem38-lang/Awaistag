@@ -179,12 +179,24 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           "userId", "userEmail", "customerName", "phone", "address",
           "items", "total", "status", "paymentMethod", "createdAt",
-          "country", "currency"
+          "country", "currency", "priceCurrency", "deliveryMethod",
+          "deliveryConfirmationRequired", "deliveryAddress",
+          "paymentConfirmationRequired"
         ])
         && request.resource.data.keys().hasOnly([
           "userId", "userEmail", "customerName", "phone", "address",
-          "items", "total", "status", "paymentMethod", "createdAt"
+          "items", "total", "status", "paymentMethod", "createdAt",
+          "country", "currency", "priceCurrency", "deliveryMethod",
+          "deliveryConfirmationRequired", "deliveryAddress",
+          "paymentConfirmationRequired"
         ])
+        && request.resource.data.country == "Pakistan"
+        && request.resource.data.currency == "PKR"
+        && request.resource.data.priceCurrency == "PKR"
+        && request.resource.data.deliveryMethod in ["Standard Delivery", "Express Delivery"]
+        && request.resource.data.deliveryConfirmationRequired == false
+        && request.resource.data.paymentConfirmationRequired == false
+        && request.resource.data.deliveryAddress == request.resource.data.address
         && request.resource.data.userEmail is string
         && request.resource.data.userEmail.size() <= 254
         && request.resource.data.customerName is string
