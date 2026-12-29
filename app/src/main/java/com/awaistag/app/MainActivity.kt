@@ -991,7 +991,7 @@ fun ShoppingHome(
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).then(if (page == "Home") Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+        Column(Modifier.fillMaxSize().padding(padding).then(if (page == "Home" || page == "Categories") Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
             Row(
                 Modifier.fillMaxWidth()
                     .background(DeepGreen)
@@ -1257,6 +1257,34 @@ fun ShoppingHome(
             }
 
             when (page) {
+                "Categories" -> {
+                    val categoryTiles = listOf(
+                        ShopCategory("Mobiles", Icons.Default.PhoneAndroid), ShopCategory("Laptops", Icons.Default.Laptop), ShopCategory("Electronics", Icons.Default.Headphones),
+                        ShopCategory("Fashion", Icons.Default.Checkroom), ShopCategory("Footwear", Icons.Default.DirectionsWalk), ShopCategory("Bags", Icons.Default.WorkspacePremium),
+                        ShopCategory("Home & Living", Icons.Default.Home), ShopCategory("Beauty & Personal Care", Icons.Default.Face), ShopCategory("Smart Watches", Icons.Default.Watch),
+                        ShopCategory("Gaming", Icons.Default.SportsEsports), ShopCategory("Sports", Icons.Default.FitnessCenter), ShopCategory("Toys & Games", Icons.Default.Toys)
+                    )
+                    Column(Modifier.fillMaxWidth().background(Color(0xFF10001F)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search in categories...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, trailingIcon = { Icon(Icons.Default.Tune, "Filter") }, singleLine = true, shape = RoundedCornerShape(28.dp))
+                        Card(Modifier.fillMaxWidth().height(142.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF31005C)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFD000FF))) {
+                            Row(Modifier.fillMaxSize().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("🛍️", fontSize = 55.sp, modifier = Modifier.weight(0.9f))
+                                Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.End) { Text("Categories", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold); Text("Find what you love", color = Color(0xFFE6C5FF), fontSize = 15.sp); Text("NEXORA MARKET", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                        categoryTiles.filter { it.name.contains(search, ignoreCase = true) }.chunked(3).forEach { rowItems ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                rowItems.forEach { category ->
+                                    Card(Modifier.weight(1f).height(126.dp).clickable { onCategory(category.name) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFB000F5))) {
+                                        Box(Modifier.fillMaxSize().padding(9.dp)) { Icon(category.icon, null, tint = Color(0xFFE7C7FF), modifier = Modifier.align(Alignment.Center).size(47.dp)); Text(category.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(end = 23.dp), maxLines = 2); Surface(Modifier.align(Alignment.BottomEnd).size(23.dp), shape = RoundedCornerShape(50), color = Color(0xFFB000F5)) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) } } }
+                                    }
+                                }
+                                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                        Text("Sample category catalogue • Products may not be available", color = Color(0xFFCBA9E8), fontSize = 10.sp)
+                    }
+                }
                 "Mall" -> NixeroMallScreen(
                     products = displayProducts,
                     onOpenProduct = { product ->
