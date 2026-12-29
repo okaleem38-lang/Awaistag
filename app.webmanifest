@@ -1,0 +1,18 @@
+{
+  "name": "NEXORA MARKET",
+  "short_name": "NEXORA",
+  "description": "Discover products and explore the NEXORA MARKET marketplace.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090713",
+  "theme_color": "#090713",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
