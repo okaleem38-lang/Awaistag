@@ -11,6 +11,14 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function isValidOrderStatusTransition(currentStatus, nextStatus) {
+      return (currentStatus == "Pending" && nextStatus in ["Confirmed", "Cancelled"])
+        || (currentStatus == "Confirmed" && nextStatus in ["Processing", "Cancelled"])
+        || (currentStatus == "Processing" && nextStatus in ["Shipped", "Cancelled"])
+        || (currentStatus == "Shipped" && nextStatus == "Out for Delivery")
+        || (currentStatus == "Out for Delivery" && nextStatus == "Delivered");
+    }
+
     function isValidCustomerSettings() {
       return request.resource.data.keys().hasOnly([
           "notifications", "language", "recentlyViewed", "country", "currency"
@@ -229,10 +237,7 @@ service cloud.firestore {
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(["status"])
-        && request.resource.data.status in [
-          "Pending", "Confirmed", "Processing", "Shipped",
-          "Out for Delivery", "Delivered", "Cancelled"
-        ];
+        && isValidOrderStatusTransition(resource.data.status, request.resource.data.status);
       allow delete: if isOwner();
     }
 
