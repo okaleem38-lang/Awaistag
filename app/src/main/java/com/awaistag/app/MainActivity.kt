@@ -1103,7 +1103,7 @@ fun ShoppingHome(
                                 }
                             }
                             AsyncImage(
-                                model = "https://images.unsplash.com/photo-Shopping-cart?auto=format&fit=crop&w=700&q=85",
+                                model = "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=700",
                                 contentDescription = "Shopping promotion illustration",
                                 modifier = Modifier.weight(1f).height(142.dp).clip(RoundedCornerShape(18.dp)),
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop
