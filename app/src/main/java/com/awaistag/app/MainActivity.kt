@@ -1079,184 +1079,154 @@ fun ShoppingHome(
             }
 
             if (page == "Home") {
-                Row(
-                    Modifier.fillMaxWidth().background(DeepGreen).padding(horizontal = 12.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    Modifier.fillMaxWidth().background(Color(0xFF10001F)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("✓ Safe ordering", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("•", color = Color.White)
-                    Text("Fast updates", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("•", color = Color.White)
-                    Text("Customer support", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = DeepGreen)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("NEXORA MARKET", color = Color(0xFFE040FF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                            Text("Discover Your\nNext Favourite.", color = Color.White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("250 photo samples across popular categories", color = Color(0xFFE3D4FF), fontSize = 11.sp)
-                            Spacer(Modifier.height(5.dp))
-                            Text("Preview catalogue • Sample items only", color = NixeroLime, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Button(
-                            onClick = { onTab("Categories") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE040FF), contentColor = Color.White),
-                            shape = RoundedCornerShape(14.dp)
-                        ) { Text("Explore") }
-                    }
-                }
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("SHOP BY CATEGORY", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                            TextButton(onClick = { onTab("Categories") }) { Text("All categories") }
-                        }
-                        categories.chunked(5).forEach { categoryRow ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                categoryRow.forEach { category ->
-                                    Card(
-                                        Modifier.weight(1f).clickable { onCategory(category.name) },
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8B2BC2))
-                                    ) {
-                                        Column(Modifier.fillMaxWidth().padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            AsyncImage(model = categoryImageUrl(category.name), contentDescription = category.name, modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                                            Text(category.name.substringBefore(" "), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                        }
-                                    }
-                                }
-                                repeat(5 - categoryRow.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
-                }
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("COLLECT & SAVE", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text("Discover active offers and vouchers", color = NixeroMuted, fontSize = 11.sp)
+                            Text("GOOD FINDS. GREAT EVERYDAY.", color = Color(0xFFD8B4FF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("Welcome to NEXORA", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                        TextButton(onClick = { onTab("Vouchers") }) { Text("View offers", color = Color(0xFFE65B25)) }
+                        Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF32105D), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
+                            Text("✦ FUTURE SHOP", color = Color(0xFFE8C7FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        }
                     }
-                }
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column {
-                                Text("POPULAR BRANDS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                                Text("Brand inspiration • Nixero is not affiliated with these brands", color = NixeroMuted, fontSize = 10.sp)
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    listOf("SAMSUNG", "APPLE", "NIKE", "ADIDAS", "SONY", "PUMA", "HP", "LENOVO").forEachIndexed { index, brand ->
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).padding(vertical = 7.dp)) {
-                                            Box(Modifier.size(54.dp).background(listOf(Color(0xFFE8EAF6), Color(0xFFF1F1F1), Color(0xFFE8F5E9), Color(0xFFFFF3E0))[index % 4], RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                                                Text(brand.take(1), color = DeepGreen, fontSize = 26.sp, fontWeight = FontWeight.Black)
-                                            }
-                                            Text(brand, color = DeepGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF3B087A)), border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFB43CFF))) {
+                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("LIMITED TIME OFFER ⚡", color = Color(0xFFE9B8FF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Big Savings\nBig Smiles!", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Explore the NEXORA sample collection", color = Color(0xFFEBD9FF), fontSize = 10.sp)
+                                Button(onClick = { onTab("Categories") }, shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE7C7FF), contentColor = Color(0xFF39006F))) {
+                                    Text("Explore now  →", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
-                                Divider(color = LightGreen)
-                                Text("HOT PICKS • 250 SAMPLE PRODUCTS", color = Color(0xFF7B19B5), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                                Text("Demo catalogue only • Sample items order nahi kiye ja sakte", color = Color(0xFFB3261E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                homeSamples.chunked(2).forEach { pair ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                        pair.forEach { sample ->
-                                            Card(
-                                                Modifier.weight(1f).padding(vertical = 4.dp),
-                                                shape = RoundedCornerShape(14.dp),
-                                                colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6F28A8))
-                                            ) {
-                                                Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                    AsyncImage(
-                                                        model = sample.imageUrl,
-                                                        contentDescription = sample.name,
-                                                        modifier = Modifier.fillMaxWidth().height(122.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1D0732)),
-                                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                                    )
-                                                    Text(sample.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2, minLines = 2)
-                                                    Text(sample.category, color = Color(0xFFCBA9E8), fontSize = 9.sp, maxLines = 1)
-                                                    Surface(color = Color(0xFFFFE5E3), shape = RoundedCornerShape(6.dp)) {
-                                                        Text("NOT AVAILABLE", modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp), color = Color(0xFFB3261E), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                                Text("SHOP ALL PRODUCTS", color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                                Text("Home se cart mein add karein ya direct order shuru karein", color = NixeroMuted, fontSize = 10.sp)
                             }
-                            TextButton(onClick = { onTab("Shop") }) { Text("See all", color = DeepGreen) }
+                            AsyncImage(
+                                model = "https://images.unsplash.com/photo-Shopping-cart?auto=format&fit=crop&w=700&q=85",
+                                contentDescription = "Shopping promotion illustration",
+                                modifier = Modifier.weight(1f).height(142.dp).clip(RoundedCornerShape(18.dp)),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                            )
                         }
-                        if (displayProducts.isEmpty()) {
-                            Text("Products jald add honge. Owner Dashboard se verified product details aur stock add karein.", color = NixeroMuted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
-                        } else {
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(
+                            Triple("🪙", "NEXORA", "Coins"),
+                            Triple("🎟️", "My", "Vouchers"),
+                            Triple("🎁", "Daily", "Rewards"),
+                            Triple("👑", "VIP", "Membership"),
+                            Triple("🤖", "AI", "Assistant")
+                        ).forEachIndexed { index, item ->
+                            Card(
+                                Modifier.weight(1f).height(88.dp),
+                                shape = RoundedCornerShape(15.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF230044)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D35D8))
                             ) {
-                                displayProducts.filter { it.stock > 0 }.forEach { product ->
-                                    Card(
-                                        Modifier.width(158.dp),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F5FF))
-                                    ) {
-                                        Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Box(Modifier.fillMaxWidth().height(112.dp).background(Color.White, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                                if (product.imageUrl.isNotBlank()) {
-                                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
-                                                } else {
-                                                    Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(42.dp))
-                                                }
-                                            }
-                                            Text(product.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2)
-                                            Text("Rs. " + product.price.toInt().toString(), color = Color(0xFFE65B25), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                                            Text("Stock: " + product.stock.toString(), color = FreshGreen, fontSize = 10.sp)
-                                            Button(
-                                                onClick = { onAddCart(product) },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
-                                            ) { Text("Add to Cart", fontSize = 10.sp) }
-                                            OutlinedButton(
-                                                onClick = { onAddCart(product); onTab("Cart") },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
-                                            ) { Text("Order Now", fontSize = 10.sp) }
-                                        }
+                                Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(item.first, fontSize = 22.sp)
+                                    Text(item.second, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(item.third, color = Color(0xFFD8B7F4), fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF21003D)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9238D9))) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("MY ORDERS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                                TextButton(onClick = { onTab("Orders") }) { Text("View all  →", color = Color(0xFFDDAAFF), fontSize = 11.sp) }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                listOf("🛒" to "To Pay", "🚚" to "To Ship", "📦" to "To Receive", "⭐" to "To Review", "↩" to "Returns").forEach { (emoji, label) ->
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Surface(shape = RoundedCornerShape(30.dp), color = Color(0xFF4A1681)) { Text(emoji, modifier = Modifier.padding(9.dp), fontSize = 17.sp) }
+                                        Text(label, color = Color(0xFFE5D3F8), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
                         }
-                        Text("Daraz se sourcing owner order milne ke baad karega. Sirf verified Nixero catalog products orderable hain.", color = NixeroMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                     }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("CATEGORIES", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                            TextButton(onClick = { onTab("Categories") }) { Text("View all  →", color = Color(0xFFDDAAFF), fontSize = 11.sp) }
+                        }
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            listOf(
+                                "Mobiles" to "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500",
+                                "Laptops" to "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500",
+                                "Accessories" to "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500",
+                                "Fashion" to "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500",
+                                "Home & Decor" to "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=500"
+                            ).forEach { (name, url) ->
+                                Card(Modifier.width(112.dp).clickable { onCategory(name) }, shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF2B0750)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8E39D6))) {
+                                    Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        AsyncImage(model = url, contentDescription = name, modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(10.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                        Text(name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF35106B)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9C45E8))) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text("🤖 Smart shopping", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("AI assistant concept", color = Color(0xFFDCC3F4), fontSize = 9.sp)
+                            }
+                        }
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF4A155E)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5A3FF))) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text("🪙 Coins & rewards", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("Rewards feature preview", color = Color(0xFFF0D8FF), fontSize = 9.sp)
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("SAMPLE PRODUCTS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Preview only", color = Color(0xFFFFC5C5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    homeSamples.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            pair.forEach { sample ->
+                                Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF250044)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF7130A8))) {
+                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        AsyncImage(model = sample.imageUrl, contentDescription = sample.name, modifier = Modifier.fillMaxWidth().height(118.dp).clip(RoundedCornerShape(10.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                        Text(sample.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2)
+                                        Text(sample.category, color = Color(0xFFCBA9E8), fontSize = 9.sp, maxLines = 1)
+                                        Surface(color = Color(0xFF4A142B), shape = RoundedCornerShape(7.dp)) {
+                                            Text("SAMPLE • NOT AVAILABLE", modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp), color = Color(0xFFFFB8C2), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    Text("LIVE SELLER LISTINGS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    if (displayProducts.isEmpty()) {
+                        Text("No live seller products yet. Sample items above are display-only.", color = Color(0xFFDCC3F4), fontSize = 11.sp)
+                    } else {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            displayProducts.filter { it.stock > 0 }.forEach { product ->
+                                Card(Modifier.width(158.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF2B0750))) {
+                                    Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.fillMaxWidth().height(112.dp).background(Color(0xFF1D0732), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                            if (product.imageUrl.isNotBlank()) AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                            else Icon(Icons.Default.ShoppingBag, null, tint = Color(0xFFE3C7FF), modifier = Modifier.size(42.dp))
+                                        }
+                                        Text(product.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 2)
+                                        Text("Rs. " + product.price.toInt().toString(), color = Color(0xFFFFB5E7), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                        Text("Stock: " + product.stock.toString(), color = Color(0xFFB9F6CA), fontSize = 9.sp)
+                                        Button(onClick = { onAddCart(product) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(4.dp)) { Text("Add to Cart", fontSize = 10.sp) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("NEXORA MARKET • Shop Smart • Live Better", color = Color(0xFFBFA0D9), fontSize = 9.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
             }
 
