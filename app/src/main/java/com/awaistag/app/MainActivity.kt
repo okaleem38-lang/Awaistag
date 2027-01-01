@@ -2271,17 +2271,17 @@ fun NixeroMallScreen(
 ) {
     val brands = listOf(
         "Samsung" to "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700",
-        "Apple" to "https://images.unsplash.com/photo-151の1707171634-5f897ff02aa9?w=700",
+        "Apple" to "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700",
         "Nike" to "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
-        "Adidas" to "https://images.unsplash.com/photo-151 running-shoe?w=700",
-        "Sony" to "https://images.unsplash.com/photo-150,5740420928-5e560c06d30e?w=700",
+        "Adidas" to "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
+        "Sony" to "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700",
         "Puma" to "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
         "Dell" to "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700",
         "HP" to "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700",
         "Canon" to "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=700",
         "L'Oréal" to "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700",
         "IKEA" to "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700",
-        "JBL" to "https://images.unsplash.com/photo-150,5740420928-5e560c06d30e?w=700"
+        "JBL" to "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700"
     )
     Column(
         Modifier.fillMaxSize().background(Color(0xFF10001F)).verticalScroll(rememberScrollState()).padding(14.dp),
@@ -2685,13 +2685,13 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
 
     // Promo section is intentionally empty until the owner adds real promotions.
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF6F4F8))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF10001F))) {
         Row(
-            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF19002F)).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Messages", color = Color(0xFF24202A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Messages", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             TextButton(onClick = { selectedSection = "Chats" }) {
                 Icon(Icons.Default.Chat, null, tint = DeepGreen, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(4.dp))
@@ -2699,7 +2699,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 7.dp, vertical = 13.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF21003D)).padding(horizontal = 7.dp, vertical = 13.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             listOf(
@@ -2746,13 +2746,13 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                 Icon(Icons.Default.Campaign, null, tint = DeepGreen, modifier = Modifier.size(46.dp))
                 Spacer(Modifier.height(10.dp))
                 Text("Promos", color = DeepGreen, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("No promotions are available yet.", color = NixeroMuted, fontSize = 13.sp)
+                Text("No promotions are available yet.", color = Color(0xFFCBB8DC), fontSize = 13.sp)
             }
             "Chats" -> {
                 if (user == null) {
                     Column(Modifier.fillMaxSize().padding(18.dp)) {
                         Text("Sign in to message Nixero Support.", color = DeepGreen, fontWeight = FontWeight.SemiBold)
-                        Text("Products, orders aur delivery ke bare mein pooch sakte hain.", color = NixeroMuted, fontSize = 13.sp)
+                        Text("Products, orders aur delivery ke bare mein pooch sakte hain.", color = Color(0xFFCBB8DC), fontSize = 13.sp)
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Login to start chat") }
                     }
@@ -2763,11 +2763,11 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                                 Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Loading messages...", color = NixeroMuted, fontSize = 12.sp)
+                                    Text("Loading messages...", color = Color(0xFFCBB8DC), fontSize = 12.sp)
                                 }
                             } else if (feedback.startsWith("Messages load")) item {
                                 Text(feedback, color = Color.Red, fontSize = 12.sp)
-                            } else if (messages.isEmpty()) item { Text("No chats yet. Send your first message to Nixero Support.", color = NixeroMuted, fontSize = 13.sp) }
+                            } else if (messages.isEmpty()) item { Text("No chats yet. Send your first message to Nixero Support.", color = Color(0xFFCBB8DC), fontSize = 13.sp) }
                             items(messages) { message ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.sender == "customer") Arrangement.End else Arrangement.Start) {
                                     Card(colors = CardDefaults.cardColors(containerColor = if (message.sender == "customer") LightGreen else Color.White)) {
@@ -2814,7 +2814,7 @@ fun CustomerMessagesScreen(onLogin: () -> Unit, onTab: (String) -> Unit) {
                             Text(
                                 if (selectedSection == "Alerts") "View your order status and store updates here."
                                 else "Apne orders aur unki delivery progress dekhne ke liye Orders kholein.",
-                                color = NixeroMuted, fontSize = 13.sp
+                                color = Color(0xFFCBB8DC), fontSize = 13.sp
                             )
                             Button(onClick = { onTab("Orders") }, modifier = Modifier.fillMaxWidth()) { Text("View Orders") }
                         }
