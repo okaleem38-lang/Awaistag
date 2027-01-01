@@ -2269,116 +2269,44 @@ fun NixeroMallScreen(
     onOpenProduct: (ShopProduct) -> Unit,
     onAddCart: (ShopProduct) -> Unit
 ) {
-    val brandCollections = listOf(
-        "Nixero Tech" to "Tech & Gadgets",
-        "Nixero Style" to "Fashion Studio",
-        "Nixero Home" to "Home & Decor",
-        "Nixero Care" to "Beauty & Care"
+    val brands = listOf(
+        "Samsung" to "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700",
+        "Apple" to "https://images.unsplash.com/photo-151の1707171634-5f897ff02aa9?w=700",
+        "Nike" to "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
+        "Adidas" to "https://images.unsplash.com/photo-151 running-shoe?w=700",
+        "Sony" to "https://images.unsplash.com/photo-150,5740420928-5e560c06d30e?w=700",
+        "Puma" to "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
+        "Dell" to "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700",
+        "HP" to "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700",
+        "Canon" to "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=700",
+        "L'Oréal" to "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700",
+        "IKEA" to "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700",
+        "JBL" to "https://images.unsplash.com/photo-150,5740420928-5e560c06d30e?w=700"
     )
-    val mallProducts = products.filter { !it.id.startsWith("demo-") && !it.source.contains("daraz", ignoreCase = true) }
-    val shownProducts = if (mallProducts.isNotEmpty()) mallProducts else products
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF7F4FB)).padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 18.dp)
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF10001F)).verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF260044)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB000F5))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("NIXERO MALL", color = NixeroLime, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                        Text("Explore brand collections", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 27.sp)
-                        Text("Discover products from Nixero store listings.", color = Color(0xFFE9DFFF), fontSize = 11.sp)
-                    }
-                    Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF7B35D7)) {
-                        Text("N", modifier = Modifier.padding(horizontal = 17.dp, vertical = 12.dp), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                    }
-                }
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Brand Collections", color = Color(0xFF21172B), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Explore", color = DeepGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                brandCollections.forEach { (brand, category) ->
+        Text("BRANDS", color = Color(0xFFE7C8FF), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+        Text("Explore top brands", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        brands.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (brand, image) ->
                     Card(
-                        modifier = Modifier.width(145.dp).clickable {
-                            onOpenProduct(shownProducts.firstOrNull { it.category == category } ?: shownProducts.first())
-                        },
-                        shape = RoundedCornerShape(13.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                        Modifier.weight(1f).height(176.dp),
+                        shape = RoundedCornerShape(19.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF240044)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8F3BD0))
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.fillMaxWidth().height(78.dp).background(LightGreen, RoundedCornerShape(10.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(brand.substringAfter("Nixero "), color = DeepGreen, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text(brand, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("View collection", color = NixeroMuted, fontSize = 10.sp)
+                        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(model = image, contentDescription = "$brand brand product image", modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(13.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                            Text(brand, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 8.dp))
                         }
                     }
                 }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        item {
-            Text("Just For You", color = Color(0xFF21172B), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Products available in Nixero store", color = NixeroMuted, fontSize = 11.sp)
-        }
-        items(shownProducts.chunked(2)) { rowProducts ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowProducts.forEach { product ->
-                    Card(
-                        modifier = Modifier.weight(1f).clickable { onOpenProduct(product) },
-                        shape = RoundedCornerShape(13.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(
-                                Modifier.fillMaxWidth().height(138.dp).background(Color(0xFFF2EFF5), RoundedCornerShape(9.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (product.imageUrl.isNotBlank()) {
-                                    AsyncImage(model = product.imageUrl, contentDescription = product.name, modifier = Modifier.fillMaxSize())
-                                } else {
-                                    Icon(Icons.Default.ShoppingBag, null, tint = DeepGreen, modifier = Modifier.size(38.dp))
-                                }
-                            }
-                            Text(product.category, color = NixeroMuted, fontSize = 9.sp, maxLines = 1)
-                            Text(product.name, color = Color(0xFF21172B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
-                            Text("Rs. ${"%.0f".format(product.price)}", color = Color(0xFFD4145A), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(if (product.stock > 0) "In stock" else "Out of stock", color = if (product.stock > 0) FreshGreen else Color.Red, fontSize = 10.sp)
-                            OutlinedButton(
-                                onClick = { if (!product.id.startsWith("demo-")) onAddCart(product) },
-                                enabled = product.stock > 0 && !product.id.startsWith("demo-"),
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 3.dp)
-                            ) { Text("Add to Cart", fontSize = 10.sp) }
-                        }
-                    }
-                }
-                if (rowProducts.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-
-
-
     }
 }
 
@@ -2992,18 +2920,18 @@ fun CustomerProfileScreen() {
         } else loadingProfile = false
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(NixeroIvory).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFF10001F)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Text("My Profile", fontSize = 25.sp, color = DeepGreen, fontWeight = FontWeight.Bold)
-            Text("Manage your NEXORA customer details", color = NixeroMuted, fontSize = 12.sp)
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DeepGreen)) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(62.dp).background(Color(0xFF7B35D7), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(38.dp))
+            Text("MY ACCOUNT", color = Color(0xFFDDB8FF), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text("Customer profile", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF3B087A)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
+                Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(66.dp).background(Color(0xFFE4C7FF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, null, tint = Color(0xFF4A0C91), modifier = Modifier.size(42.dp))
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("NEXORA MEMBER", color = NixeroLime, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text("NEXORA MEMBER", color = Color(0xFFE8C7FF), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         Text(name.ifBlank { "NEXORA Customer" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(user?.email ?: "Customer account", color = Color(0xFFE8DDF8), fontSize = 12.sp)
                     }
@@ -3011,38 +2939,31 @@ fun CustomerProfileScreen() {
             }
         }
         item {
-            Text("Personal information", color = DeepGreen, fontWeight = FontWeight.Bold)
-            if (user == null) Text("Profile manage karne ke liye pehle login karein.", color = NixeroMuted)
-            if (loadingProfile) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Loading profile...", color = NixeroMuted, fontSize = 12.sp)
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF21003D)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF7130A8))) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("PERSONAL INFORMATION", color = Color(0xFFE6C5FF), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    if (user == null) Text("Profile manage karne ke liye pehle login karein.", color = Color(0xFFCBB8DC))
+                    if (loadingProfile) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color(0xFFDDB8FF))
+                    OutlinedTextField(name, { name = it.take(80) }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = user != null && !loadingProfile, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Color(0xFFDDB8FF), unfocusedBorderColor = Color(0xFF806394), focusedLabelColor = Color(0xFFDDB8FF), unfocusedLabelColor = Color(0xFFCBB8DC)))
+                    OutlinedTextField(value = user?.email ?: "", onValueChange = {}, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), enabled = false, singleLine = true, colors = OutlinedTextFieldDefaults.colors(disabledTextColor = Color(0xFFBDAACD), disabledBorderColor = Color(0xFF665174), disabledLabelColor = Color(0xFFCBB8DC)))
+                    OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20) }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, enabled = user != null && !loadingProfile, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Color(0xFFDDB8FF), unfocusedBorderColor = Color(0xFF806394), focusedLabelColor = Color(0xFFDDB8FF), unfocusedLabelColor = Color(0xFFCBB8DC)))
+                    Button(enabled = user != null && !saving && !loadingProfile, onClick = {
+                        if (name.trim().length !in 2..80) message = "Full name 2 se 80 characters ke darmiyan hona chahiye."
+                        else {
+                            saving = true
+                            val currentUser = user!!
+                            db.collection("customers").document(currentUser.uid).set(hashMapOf("name" to name.trim(), "email" to (currentUser.email ?: ""), "phone" to phone.trim()), com.google.firebase.firestore.SetOptions.merge())
+                                .addOnSuccessListener {
+                                    currentUser.updateProfile(com.google.firebase.auth.userProfileChangeRequest { displayName = name.trim() }).addOnCompleteListener { result ->
+                                        saving = false
+                                        message = if (result.isSuccessful) "Profile successfully save ho gaya." else "Details save ho gayin, lekin account display name update nahi hua."
+                                    }
+                                }.addOnFailureListener { error -> saving = false; message = "Profile save nahi hua: ${error.localizedMessage ?: "Dobara try karein."}" }
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A35E8), contentColor = Color.White)) { Text(if (saving) "Saving..." else "Save Profile") }
+                    if (message.isNotBlank()) Text(message, color = if (message.contains("nahi")) Color(0xFFFF9EAB) else Color(0xFFB9F6CA), fontSize = 12.sp)
                 }
             }
-            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Full name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = user != null && !loadingProfile)
-            OutlinedTextField(value = user?.email ?: "", onValueChange = {}, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), enabled = false, singleLine = true)
-            OutlinedTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20) }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, enabled = user != null && !loadingProfile)
-            Button(enabled = user != null && !saving && !loadingProfile, onClick = {
-                if (name.trim().length !in 2..80) message = "Full name 2 se 80 characters ke darmiyan hona chahiye."
-                else {
-                    saving = true
-                    val currentUser = user!!
-                    db.collection("customers").document(currentUser.uid).set(
-                        hashMapOf("name" to name.trim(), "email" to (currentUser.email ?: ""), "phone" to phone.trim()),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    ).addOnSuccessListener {
-                        currentUser.updateProfile(com.google.firebase.auth.userProfileChangeRequest { displayName = name.trim() })
-                            .addOnCompleteListener { result ->
-                                saving = false
-                                message = if (result.isSuccessful) "Profile successfully save ho gaya." else "Details save ho gayin, lekin account display name update nahi hua."
-                            }
-                    }.addOnFailureListener { error -> saving = false; message = "Profile save nahi hua: ${error.localizedMessage ?: "Dobara try karein."}" }
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving..." else "Save Profile") }
-            if (message.isNotBlank()) Text(message, color = if (message.contains("nahi")) Color(0xFFB3261E) else FreshGreen)
-        }
-        item {
-            Text("Orders, wishlist, address book, vouchers, payment details aur support Account tab mein milenge.", color = NixeroMuted, fontSize = 13.sp)
         }
     }
 }
